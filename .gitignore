@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+.expo/
+.expo-shared/
+web-build/
+*.jsbundle
+*.apk
+*.aab
+*.ipa
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+vendor/
+
+# Logs / coverage / caches
+*.log
+coverage/
+.cache/
+tmp/
+temp/
