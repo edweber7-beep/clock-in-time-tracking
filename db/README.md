@@ -17,8 +17,8 @@ db/
 
 | Table | Purpose |
 | --- | --- |
-| `locations` | Store or property sites; optional address + map point; breadcrumb capture settings |
-| `workers` | People who punch and use vehicles |
+| `locations` | Store or property sites; optional address + map point; default breadcrumb capture settings |
+| `workers` | People who punch and use vehicles; optional breadcrumb on/off + interval overrides |
 | `worker_location_assignments` | Which workers belong to which locations (dated) |
 | `geofences` | Radius or polygon fences scoped to a location (`geography`, GIST) |
 | `time_entries` | Punch in/out with coords + geofence validation result; location-scoped |
@@ -26,6 +26,7 @@ db/
 | `vehicle_sessions` | Own entity: vehicle check-in/out, coords, identifier; linked to worker/location/(optional) time entry |
 | `vehicle_productivity_metrics` | Attributes vehicle use to worked hours for payroll/productivity |
 | `location_breadcrumbs` | GPS trail points linked to a time entry and/or vehicle session |
+| `worker_location_breadcrumb_settings` | View: effective breadcrumb on/off + interval per worker/location assignment |
 
 ## Entity relationship
 
@@ -59,7 +60,15 @@ erDiagram
 
 4. **Vehicle sessions are independent** — Check-in/out times and coords live on `vehicle_sessions`, not as columns on `time_entries`. `time_entry_id` is optional so the session lifecycle can diverge from hours; `vehicle_productivity_metrics` is the explicit hours↔productivity link payroll should use.
 
-5. **Breadcrumb capture is per location** — `locations.breadcrumbs_enabled` and `locations.breadcrumb_interval_seconds` control whether (and how often) the mobile client should stream points. Rows in `location_breadcrumbs` require at least one of `time_entry_id` or `vehicle_session_id`, plus worker and location scope. Indexed by `(location_id, recorded_at)` / `(worker_id, recorded_at)` and GIST on `geom`.
+5. **Breadcrumb capture defaults per location, with per-worker overrides** — `locations.breadcrumbs_enabled` and `locations.breadcrumb_interval_seconds` are the site defaults. `workers.breadcrumbs_enabled` and `workers.breadcrumb_interval_seconds` are **nullable overrides**.
+
+   **Precedence (enabled):** worker value when `NOT NULL` → else location value → else **off** (`false`). A worker set to `false` forces off even if the location is on; `NULL` means inherit.
+
+   **Precedence (interval):** when capture is effectively enabled, worker `breadcrumb_interval_seconds` when `NOT NULL` → else location interval. Interval is `NULL` when effectively disabled.
+
+   Resolve via the `worker_location_breadcrumb_settings` view (one row per assignment) or `examples/03_effective_breadcrumb_settings.sql`. Mobile/API should use `effective_breadcrumbs_enabled` and `effective_breadcrumb_interval_seconds`.
+
+   Rows in `location_breadcrumbs` require at least one of `time_entry_id` or `vehicle_session_id`, plus worker and location scope. Indexed by `(location_id, recorded_at)` / `(worker_id, recorded_at)` and GIST on `geom`.
 
 ### Breadcrumb retention
 
@@ -100,3 +109,4 @@ See `examples/`:
 
 - `01_hours_per_location.sql` — worked hours by location (lunch unpaid deducted)
 - `02_vehicle_productivity_per_time_entry.sql` — vehicle productivity metrics per time entry
+- `03_effective_breadcrumb_settings.sql` — effective breadcrumb on/off + interval (worker > location > off)

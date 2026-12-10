@@ -1,4 +1,6 @@
 -- Workers who punch in/out and operate vehicles.
+-- Breadcrumb columns are nullable overrides: when set they win over the
+-- per-location default (see worker_location_breadcrumb_settings view).
 
 CREATE TABLE workers (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -8,6 +10,13 @@ CREATE TABLE workers (
     email           text,
     phone           text,
     is_active       boolean NOT NULL DEFAULT true,
+    -- NULL = inherit location setting; true/false = force on/off for this worker.
+    breadcrumbs_enabled         boolean,
+    breadcrumb_interval_seconds integer
+                    CHECK (
+                        breadcrumb_interval_seconds IS NULL
+                        OR breadcrumb_interval_seconds > 0
+                    ),
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now()
 );
