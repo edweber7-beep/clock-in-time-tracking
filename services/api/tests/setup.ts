@@ -31,13 +31,14 @@ export async function seedBase() {
        breadcrumb_interval_seconds, auto_lunch_enabled,
        auto_lunch_offset_minutes, auto_lunch_duration_minutes,
        allow_punch_without_gps, geofence_enforcement,
+       labor_jurisdiction_code,
        geo_point
      ) VALUES (
        'Main Store', 'store', 'America/New_York', true, 60, true,
-       240, 30, true, 'block',
+       240, 30, true, 'block', 'CO',
        ST_SetSRID(ST_MakePoint(-74.006, 40.7128), 4326)::geography
      )
-     RETURNING id, name`,
+     RETURNING id, name, labor_jurisdiction_code`,
   );
 
   const worker = await pool.query(

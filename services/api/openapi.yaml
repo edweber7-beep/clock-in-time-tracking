@@ -10,7 +10,12 @@ info:
     - PC / browser punches may omit coordinates; the server applies location policy
       (`allowPunchWithoutGps`, `geofenceEnforcement`) and records `skipped` when allowed.
     - Auto lunch is server-driven (default 4h after punch-in, 30m duration) with
-      per-location defaults and per-worker overrides.
+      per-location defaults and per-worker overrides, reconciled against data-driven
+      `labor_rule_sets` for the location jurisdiction.
+    - Outside-sales client visits nest under an open time entry; HubSpot portal/record
+      ids power `GET /clients/{id}/crm-url`.
+    - Labor compliance events (missed/late meal, missed rest, auto-lunch without relief)
+      and overtime thresholds are exposed on `/v1/payroll/*` from rule-set data.
 servers:
   - url: http://localhost:3000
     description: Local development
@@ -19,8 +24,10 @@ tags:
   - name: Auth
   - name: Workers
   - name: Locations
+  - name: Clients
   - name: Punches
   - name: Lunch
+  - name: Visits
   - name: Vehicles
   - name: Breadcrumbs
   - name: Notifications
@@ -192,9 +199,143 @@ paths:
     post:
       tags: [Lunch]
       summary: Manual lunch end (including early end of auto lunch)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId: { type: string, format: uuid }
+                at: { type: string, format: date-time }
+                relievedOfDuties:
+                  type: boolean
+                  description: Attest duty-free unpaid meal (suppresses auto_lunch_without_relief)
       responses:
         "200":
           description: Lunch closed
+  /clients/segments:
+    get:
+      tags: [Clients]
+      summary: List active client segments (distribution, cartoys_wholesale, …)
+      responses:
+        "200":
+          description: Segments
+  /clients:
+    get:
+      tags: [Clients]
+      summary: List clients
+      parameters:
+        - $ref: "#/components/parameters/locationIdQuery"
+        - name: segmentCode
+          in: query
+          schema: { type: string }
+        - name: activeOnly
+          in: query
+          schema: { type: string, enum: [true, false] }
+      responses:
+        "200":
+          description: Client list
+    post:
+      tags: [Clients]
+      summary: Create client (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientRequest"
+      responses:
+        "201":
+          description: Created
+  /clients/{clientId}:
+    get:
+      tags: [Clients]
+      summary: Get client
+      parameters:
+        - $ref: "#/components/parameters/clientId"
+      responses:
+        "200":
+          description: Client
+    patch:
+      tags: [Clients]
+      summary: Update client (admin)
+      parameters:
+        - $ref: "#/components/parameters/clientId"
+      responses:
+        "200":
+          description: Updated
+    delete:
+      tags: [Clients]
+      summary: Soft-deactivate client (admin)
+      parameters:
+        - $ref: "#/components/parameters/clientId"
+      responses:
+        "204":
+          description: Deactivated
+  /clients/{clientId}/crm-url:
+    get:
+      tags: [Clients]
+      summary: HubSpot / CRM deep link for the app to open
+      parameters:
+        - $ref: "#/components/parameters/clientId"
+      responses:
+        "200":
+          description: URL payload
+        "404":
+          description: No CRM URL configured
+  /visits/check-in:
+    post:
+      tags: [Visits]
+      summary: Start client visit on open time entry (geofence vs client address)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisitCheckInRequest"
+      responses:
+        "201":
+          description: Visit opened (includes crmUrl when configured)
+        "403":
+          description: Outside client geofence when requireGeofence
+        "409":
+          description: Already has an open visit
+  /visits/check-out:
+    post:
+      tags: [Visits]
+      summary: End open client visit
+      responses:
+        "200":
+          description: Visit closed
+  /visits/current:
+    get:
+      tags: [Visits]
+      summary: Current open visit + CRM URL
+      parameters:
+        - name: workerId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Current visit or null
+  /visits:
+    get:
+      tags: [Visits]
+      summary: List visits (admin / API key)
+      parameters:
+        - $ref: "#/components/parameters/from"
+        - $ref: "#/components/parameters/to"
+        - $ref: "#/components/parameters/locationIdQuery"
+        - $ref: "#/components/parameters/workerIdQuery"
+        - name: clientId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: segmentCode
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Visit rows
   /vehicles/check-in:
     post:
       tags: [Vehicles]
@@ -273,6 +414,113 @@ paths:
       responses:
         "200":
           description: Metrics rows
+  /v1/payroll/visits:
+    get:
+      tags: [Payroll]
+      summary: Visit time with customers (subset of worked hours; not extra pay)
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/from"
+        - $ref: "#/components/parameters/to"
+        - $ref: "#/components/parameters/locationIdQuery"
+        - $ref: "#/components/parameters/workerIdQuery"
+        - name: clientId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: segmentCode
+          in: query
+          schema: { type: string }
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+            enum: [worker, client, segment, location]
+            default: worker
+      responses:
+        "200":
+          description: Visits plus summary aggregates
+  /v1/payroll/compliance:
+    get:
+      tags: [Payroll]
+      summary: Labor compliance events from jurisdiction rule sets
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/from"
+        - $ref: "#/components/parameters/to"
+        - $ref: "#/components/parameters/locationIdQuery"
+        - $ref: "#/components/parameters/workerIdQuery"
+        - name: eventType
+          in: query
+          schema:
+            type: string
+            enum:
+              - missed_meal
+              - late_meal
+              - missed_rest
+              - auto_lunch_without_relief
+              - interrupted_meal
+              - meal_window_violation
+              - other
+        - name: unresolvedOnly
+          in: query
+          schema: { type: string, enum: [true, false] }
+      responses:
+        "200":
+          description: Compliance events (includes OT thresholds from rule set)
+  /v1/payroll/compliance/evaluate/{timeEntryId}:
+    post:
+      tags: [Payroll]
+      summary: Evaluate a time entry against its location labor rule set
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: timeEntryId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: includeMissedRest
+          in: query
+          schema: { type: string, enum: [true, false] }
+      responses:
+        "200":
+          description: Recorded event ids
+  /v1/payroll/overtime-thresholds:
+    get:
+      tags: [Payroll]
+      summary: Overtime thresholds from current labor_rule_sets (data-driven)
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/locationIdQuery"
+        - name: jurisdictionCode
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Thresholds (+ auto-lunch reconcile when locationId set)
+  /v1/payroll/labor-rule-sets:
+    get:
+      tags: [Payroll]
+      summary: List data-driven labor rule sets
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: jurisdictionCode
+          in: query
+          schema: { type: string }
+        - name: currentOnly
+          in: query
+          schema: { type: string, enum: [true, false] }
+      responses:
+        "200":
+          description: Rule sets
 components:
   securitySchemes:
     bearerAuth:
@@ -313,6 +561,11 @@ components:
       name: workerId
       in: query
       schema: { type: string, format: uuid }
+    clientId:
+      name: clientId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
   schemas:
     LoginRequest:
       type: object
@@ -344,3 +597,39 @@ components:
         client: { type: string, enum: [mobile, pc, api] }
         notes: { type: string, nullable: true }
         at: { type: string, format: date-time }
+    ClientRequest:
+      type: object
+      required: [name, segmentCode, locationId]
+      properties:
+        name: { type: string }
+        segmentCode:
+          type: string
+          description: e.g. distribution, cartoys_wholesale
+        locationId: { type: string, format: uuid }
+        addressLine1: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        region: { type: string, nullable: true }
+        postalCode: { type: string, nullable: true }
+        countryCode: { type: string, nullable: true }
+        lat: { type: number, nullable: true }
+        lng: { type: number, nullable: true }
+        geofenceRadiusMeters: { type: number, nullable: true }
+        crmProvider: { type: string, nullable: true }
+        crmPortalId: { type: string, nullable: true }
+        crmExternalId: { type: string, nullable: true }
+        crmUrl: { type: string, format: uri, nullable: true }
+        isActive: { type: boolean }
+        notes: { type: string, nullable: true }
+    VisitCheckInRequest:
+      type: object
+      required: [clientId]
+      properties:
+        clientId: { type: string, format: uuid }
+        workerId: { type: string, format: uuid }
+        coords: { $ref: "#/components/schemas/Coords" }
+        notes: { type: string, nullable: true }
+        source: { type: string, enum: [auto, manual] }
+        at: { type: string, format: date-time }
+        requireGeofence:
+          type: boolean
+          description: When true, reject check-in outside client geofence

@@ -2,7 +2,7 @@
 
 Cross-platform time tracking app for **iOS and Android**, replacing Paycor for punch, lunch, geofencing, and vehicle productivity tracking. Built to feed a clean API into a new payroll system.
 
-**Status:** scaffold + database schema/migrations + Node API in `services/api`. Mobile app not started yet.
+**Status:** scaffold + database schema/migrations (`001`–`015`) + Node API in `services/api` (punches, lunch, vehicles, client visits, labor compliance, payroll). Mobile app not started yet.
 
 ## Stack
 
@@ -20,6 +20,7 @@ Cross-platform time tracking app for **iOS and Android**, replacing Paycor for p
 - Geofencing as a priority (server-side enforcement + mobile location handling)
 - Separate vehicle check-in/check-out sessions, tracked independently from worker hours but linked to the worker and time entry so payroll can pull hours and productivity separately
 - Location organization for stores and properties; time entries, vehicle sessions, and geofences scoped to a location
+- Outside-sales client visits (HubSpot segments/portal ids) and per-jurisdiction labor compliance
 - Clean, versioned API into the new payroll system
 
 ## Reference systems to model

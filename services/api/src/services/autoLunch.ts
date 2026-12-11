@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { checkAutoLunchAgainstRuleSet } from "./laborCompliance.js";
 import { notifyWorker } from "./notifications.js";
 
 type DueStart = {
@@ -110,6 +111,15 @@ export async function processAutoLunchTick(
     }
     if (!isDue) continue;
 
+    // Data-driven check against the location's labor rule set (no hard-coded states).
+    const reconcile = await checkAutoLunchAgainstRuleSet(db, row.location_id);
+    if (
+      reconcile.reconcileStatus === "no_jurisdiction" ||
+      reconcile.reconcileStatus === "no_current_rule_set"
+    ) {
+      // Still allow auto lunch when no jurisdiction is assigned; rule check is advisory.
+    }
+
     const client = await db.connect();
     try {
       await client.query("BEGIN");
@@ -144,6 +154,12 @@ export async function processAutoLunchTick(
           timeEntryId: row.time_entry_id,
           locationId: row.location_id,
           scheduledEndAt: scheduledEnd.toISOString(),
+          laborReconcileStatus: reconcile.reconcileStatus,
+          confirmationRequired: reconcile.confirmationRequired,
+          unpaidRequiresDutyFreeAttestation:
+            reconcile.unpaidRequiresDutyFreeAttestation,
+          suggestedOffsetMinutes: reconcile.suggestedOffsetMinutes,
+          suggestedDurationMinutes: reconcile.suggestedDurationMinutes,
         },
       );
       await client.query("COMMIT");
