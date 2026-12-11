@@ -7,6 +7,7 @@ import { errorHandler } from "./middleware/error.js";
 import { adminsRouter } from "./routes/admins.js";
 import { authRouter } from "./routes/auth.js";
 import { breadcrumbsRouter } from "./routes/breadcrumbs.js";
+import { clientsRouter } from "./routes/clients.js";
 import { healthRouter } from "./routes/health.js";
 import { locationsRouter } from "./routes/locations.js";
 import { lunchRouter } from "./routes/lunch.js";
@@ -14,6 +15,7 @@ import { notificationsRouter } from "./routes/notifications.js";
 import { payrollRouter } from "./routes/payroll.js";
 import { punchesRouter } from "./routes/punches.js";
 import { vehiclesRouter } from "./routes/vehicles.js";
+import { visitsRouter } from "./routes/visits.js";
 import { workersRouter } from "./routes/workers.js";
 
 export function createApp() {
@@ -50,8 +52,10 @@ export function createApp() {
   app.use(adminsRouter);
   app.use(workersRouter);
   app.use(locationsRouter);
+  app.use(clientsRouter);
   app.use(punchesRouter);
   app.use(lunchRouter);
+  app.use(visitsRouter);
   app.use(vehiclesRouter);
   app.use(breadcrumbsRouter);
   app.use(notificationsRouter);

@@ -35,6 +35,7 @@ const locationBody = z.object({
   autoLunchIsPaid: z.boolean().optional(),
   allowPunchWithoutGps: z.boolean().optional(),
   geofenceEnforcement: z.enum(["block", "warn", "off"]).optional(),
+  laborJurisdictionCode: z.string().nullable().optional(),
 });
 
 locationsRouter.get(
@@ -49,6 +50,7 @@ locationsRouter.get(
                 auto_lunch_enabled, auto_lunch_trigger_type, auto_lunch_offset_minutes,
                 auto_lunch_trigger_time, auto_lunch_duration_minutes, auto_lunch_is_paid,
                 allow_punch_without_gps, geofence_enforcement,
+                labor_jurisdiction_code,
                 ST_Y(geo_point::geometry) AS lat,
                 ST_X(geo_point::geometry) AS lng,
                 created_at, updated_at
@@ -83,15 +85,15 @@ locationsRouter.post(
            breadcrumbs_enabled, breadcrumb_interval_seconds,
            auto_lunch_enabled, auto_lunch_trigger_type, auto_lunch_offset_minutes,
            auto_lunch_trigger_time, auto_lunch_duration_minutes, auto_lunch_is_paid,
-           allow_punch_without_gps, geofence_enforcement, geo_point
+           allow_punch_without_gps, geofence_enforcement, labor_jurisdiction_code, geo_point
          ) VALUES (
            $1,$2,$3,$4,$5,$6,$7,$8,COALESCE($9,'America/New_York'),COALESCE($10,true),
            COALESCE($11,false),$12,
            COALESCE($13,false),COALESCE($14,'offset_from_shift_start'),COALESCE($15,240),
            $16,COALESCE($17,30),COALESCE($18,false),
-           COALESCE($19,true),COALESCE($20,'block'),
-           CASE WHEN $21::float8 IS NULL OR $22::float8 IS NULL THEN NULL
-                ELSE ST_SetSRID(ST_MakePoint($22, $21), 4326)::geography END
+           COALESCE($19,true),COALESCE($20,'block'),$21,
+           CASE WHEN $22::float8 IS NULL OR $23::float8 IS NULL THEN NULL
+                ELSE ST_SetSRID(ST_MakePoint($23, $22), 4326)::geography END
          )
          RETURNING id`,
         [
@@ -115,6 +117,7 @@ locationsRouter.post(
           body.autoLunchIsPaid ?? false,
           body.allowPunchWithoutGps ?? true,
           body.geofenceEnforcement ?? "block",
+          body.laborJurisdictionCode ?? null,
           body.lat ?? null,
           body.lng ?? null,
         ],
@@ -248,7 +251,7 @@ async function fetchLocation(id: string) {
             breadcrumbs_enabled, breadcrumb_interval_seconds,
             auto_lunch_enabled, auto_lunch_trigger_type, auto_lunch_offset_minutes,
             auto_lunch_trigger_time, auto_lunch_duration_minutes, auto_lunch_is_paid,
-            allow_punch_without_gps, geofence_enforcement,
+            allow_punch_without_gps, geofence_enforcement, labor_jurisdiction_code,
             ST_Y(geo_point::geometry) AS lat,
             ST_X(geo_point::geometry) AS lng,
             created_at, updated_at
@@ -281,6 +284,7 @@ function mapLocation(row: Record<string, unknown>) {
     autoLunchIsPaid: row.auto_lunch_is_paid,
     allowPunchWithoutGps: row.allow_punch_without_gps,
     geofenceEnforcement: row.geofence_enforcement,
+    laborJurisdictionCode: row.labor_jurisdiction_code,
     lat: row.lat,
     lng: row.lng,
     createdAt: row.created_at,

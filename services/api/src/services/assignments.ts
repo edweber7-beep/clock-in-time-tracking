@@ -65,3 +65,14 @@ export async function getOpenLunch(db: Db, timeEntryId: string) {
   );
   return rows[0] ?? null;
 }
+
+export async function getOpenClientVisit(db: Db, workerId: string) {
+  const { rows } = await db.query(
+    `SELECT * FROM client_visits
+     WHERE worker_id = $1 AND checked_out_at IS NULL
+     ORDER BY checked_in_at DESC
+     LIMIT 1`,
+    [workerId],
+  );
+  return rows[0] ?? null;
+}

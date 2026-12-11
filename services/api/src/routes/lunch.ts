@@ -7,6 +7,10 @@ import {
   getOpenLunch,
   getOpenTimeEntry,
 } from "../services/assignments.js";
+import {
+  getCurrentRuleSetForLocation,
+  recordDutyFreeAttestation,
+} from "../services/laborCompliance.js";
 
 export const lunchRouter = Router();
 
@@ -19,6 +23,8 @@ const startSchema = z.object({
 const endSchema = z.object({
   workerId: z.string().uuid().optional(),
   at: z.string().datetime().optional(),
+  /** Attest that an unpaid meal was duty-free (required by many rule sets for auto lunch). */
+  relievedOfDuties: z.boolean().optional(),
 });
 
 function resolveWorkerId(req: {
@@ -109,7 +115,23 @@ lunchRouter.post(
            RETURNING *`,
           [existing.id, at.toISOString()],
         );
-        return rows[0];
+        const closed = rows[0];
+
+        if (body.relievedOfDuties) {
+          const ctx = await getCurrentRuleSetForLocation(db, open.location_id);
+          if (ctx?.jurisdictionCode) {
+            await recordDutyFreeAttestation(db, {
+              workerId,
+              timeEntryId: open.id,
+              locationId: open.location_id,
+              jurisdictionCode: ctx.jurisdictionCode,
+              ruleSetId: ctx.ruleSet?.id ?? null,
+              lunchBreakId: closed.id,
+            });
+          }
+        }
+
+        return closed;
       });
 
       res.json({ lunchBreak: mapLunch(lunch) });

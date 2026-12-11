@@ -2,7 +2,7 @@
   "name": "@clock-in/api",
   "version": "0.1.0",
   "private": true,
-  "description": "Node API for clock-in / time tracking: auth, punches, lunch, vehicles, geofences, breadcrumbs, payroll.",
+  "description": "Node API for clock-in / time tracking: auth, punches, lunch, client visits, labor compliance, vehicles, geofences, breadcrumbs, payroll.",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {

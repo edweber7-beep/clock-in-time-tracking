@@ -6,10 +6,12 @@ import { requireAuth } from "../middleware/auth.js";
 import {
   assertWorkerAssigned,
   getLocationPolicy,
+  getOpenClientVisit,
   getOpenLunch,
   getOpenTimeEntry,
 } from "../services/assignments.js";
 import { checkGeofence } from "../services/geofence.js";
+import { evaluateTimeEntryCompliance } from "../services/laborCompliance.js";
 
 export const punchesRouter = Router();
 
@@ -136,6 +138,14 @@ punchesRouter.post(
           );
         }
 
+        const openVisit = await getOpenClientVisit(db, workerId);
+        if (openVisit) {
+          throw conflict(
+            "Check out of the client visit before punching out",
+            { visitId: openVisit.id },
+          );
+        }
+
         const location = await getLocationPolicy(db, open.location_id);
         const check = await checkGeofence(db, open.location_id, coords, {
           allowWithoutGps: location.allow_punch_without_gps,
@@ -167,10 +177,18 @@ punchesRouter.post(
             body.notes ?? null,
           ],
         );
-        return { ...rows[0], geofenceMessage: check.message ?? null };
+        const closed = { ...rows[0], geofenceMessage: check.message ?? null };
+        // Evaluate meal/rest/auto-lunch compliance against location rule set.
+        const compliance = await evaluateTimeEntryCompliance(db, open.id, {
+          now: at,
+        });
+        return { ...closed, complianceEventIds: compliance.recorded };
       });
 
-      res.json({ timeEntry: mapEntry(entry) });
+      res.json({
+        timeEntry: mapEntry(entry),
+        complianceEventIds: entry.complianceEventIds ?? [],
+      });
     } catch (err) {
       next(err);
     }
@@ -188,13 +206,22 @@ punchesRouter.get(
           : z.string().uuid().parse(req.query.workerId);
       const entry = await getOpenTimeEntry(pool, workerId);
       if (!entry) {
-        res.json({ timeEntry: null, lunchBreak: null });
+        res.json({ timeEntry: null, lunchBreak: null, visit: null });
         return;
       }
       const lunch = await getOpenLunch(pool, entry.id);
+      const visit = await getOpenClientVisit(pool, workerId);
       res.json({
         timeEntry: mapEntry(entry),
         lunchBreak: lunch ? mapLunch(lunch) : null,
+        visit: visit
+          ? {
+              id: visit.id,
+              clientId: visit.client_id,
+              checkedInAt: visit.checked_in_at,
+              geofenceVerified: visit.geofence_verified,
+            }
+          : null,
       });
     } catch (err) {
       next(err);
