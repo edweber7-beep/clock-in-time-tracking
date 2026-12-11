@@ -1,5 +1,7 @@
 -- Auto-lunch: per-location policy, nullable per-worker overrides, and
 -- lunch_break markers for system-generated start/end + notification tracking.
+-- Default trigger: offset_from_shift_start (240 minutes after punch-in).
+-- Optional alternative: scheduled_time (fixed local clock time).
 -- Effective precedence matches breadcrumbs: worker when set → location → off.
 
 -- ---------------------------------------------------------------------------
@@ -8,33 +10,33 @@
 ALTER TABLE locations
     ADD COLUMN timezone text NOT NULL DEFAULT 'America/New_York',
     ADD COLUMN auto_lunch_enabled boolean NOT NULL DEFAULT false,
-    ADD COLUMN auto_lunch_trigger_type text
+    -- Default trigger: N minutes after time_entry.punched_in_at.
+    ADD COLUMN auto_lunch_trigger_type text NOT NULL
+        DEFAULT 'offset_from_shift_start'
         CHECK (
-            auto_lunch_trigger_type IS NULL
-            OR auto_lunch_trigger_type IN ('scheduled_time', 'hours_worked')
+            auto_lunch_trigger_type IN (
+                'offset_from_shift_start',
+                'scheduled_time'
+            )
         ),
+    -- Minutes after shift start (clock-in). Default 240 = 4 hours.
+    ADD COLUMN auto_lunch_offset_minutes integer NOT NULL DEFAULT 240
+        CHECK (auto_lunch_offset_minutes > 0),
+    -- Optional fixed local wall-clock time (locations.timezone) when
+    -- trigger_type = scheduled_time.
     ADD COLUMN auto_lunch_trigger_time time,
-    -- Local wall-clock time interpreted in locations.timezone when trigger is
-    -- scheduled_time.
-    ADD COLUMN auto_lunch_hours_worked numeric(5, 2)
-        CHECK (
-            auto_lunch_hours_worked IS NULL
-            OR auto_lunch_hours_worked > 0
-        ),
     ADD COLUMN auto_lunch_duration_minutes integer NOT NULL DEFAULT 30
         CHECK (auto_lunch_duration_minutes > 0),
     ADD COLUMN auto_lunch_is_paid boolean NOT NULL DEFAULT false,
     ADD CONSTRAINT locations_auto_lunch_trigger_params CHECK (
         auto_lunch_enabled = false
         OR (
-            auto_lunch_trigger_type = 'scheduled_time'
-            AND auto_lunch_trigger_time IS NOT NULL
-            AND auto_lunch_hours_worked IS NULL
+            auto_lunch_trigger_type = 'offset_from_shift_start'
+            AND auto_lunch_trigger_time IS NULL
         )
         OR (
-            auto_lunch_trigger_type = 'hours_worked'
-            AND auto_lunch_hours_worked IS NOT NULL
-            AND auto_lunch_trigger_time IS NULL
+            auto_lunch_trigger_type = 'scheduled_time'
+            AND auto_lunch_trigger_time IS NOT NULL
         )
     );
 
@@ -42,6 +44,10 @@ COMMENT ON COLUMN locations.timezone IS
     'IANA timezone used to interpret auto_lunch_trigger_time.';
 COMMENT ON COLUMN locations.auto_lunch_enabled IS
     'Site default for auto lunch; workers may override.';
+COMMENT ON COLUMN locations.auto_lunch_trigger_type IS
+    'Default offset_from_shift_start (after punch-in); scheduled_time is optional.';
+COMMENT ON COLUMN locations.auto_lunch_offset_minutes IS
+    'Minutes after time_entry.punched_in_at before auto lunch (default 240).';
 COMMENT ON COLUMN locations.auto_lunch_duration_minutes IS
     'Default lunch length before auto clock-back-in (default 30).';
 
@@ -53,14 +59,17 @@ ALTER TABLE workers
     ADD COLUMN auto_lunch_trigger_type text
         CHECK (
             auto_lunch_trigger_type IS NULL
-            OR auto_lunch_trigger_type IN ('scheduled_time', 'hours_worked')
+            OR auto_lunch_trigger_type IN (
+                'offset_from_shift_start',
+                'scheduled_time'
+            )
+        ),
+    ADD COLUMN auto_lunch_offset_minutes integer
+        CHECK (
+            auto_lunch_offset_minutes IS NULL
+            OR auto_lunch_offset_minutes > 0
         ),
     ADD COLUMN auto_lunch_trigger_time time,
-    ADD COLUMN auto_lunch_hours_worked numeric(5, 2)
-        CHECK (
-            auto_lunch_hours_worked IS NULL
-            OR auto_lunch_hours_worked > 0
-        ),
     ADD COLUMN auto_lunch_duration_minutes integer
         CHECK (
             auto_lunch_duration_minutes IS NULL
@@ -70,19 +79,19 @@ ALTER TABLE workers
     ADD CONSTRAINT workers_auto_lunch_trigger_params CHECK (
         auto_lunch_trigger_type IS NULL
         OR (
-            auto_lunch_trigger_type = 'scheduled_time'
-            AND auto_lunch_trigger_time IS NOT NULL
-            AND auto_lunch_hours_worked IS NULL
+            auto_lunch_trigger_type = 'offset_from_shift_start'
+            AND auto_lunch_trigger_time IS NULL
         )
         OR (
-            auto_lunch_trigger_type = 'hours_worked'
-            AND auto_lunch_hours_worked IS NOT NULL
-            AND auto_lunch_trigger_time IS NULL
+            auto_lunch_trigger_type = 'scheduled_time'
+            AND auto_lunch_trigger_time IS NOT NULL
         )
     );
 
 COMMENT ON COLUMN workers.auto_lunch_enabled IS
     'NULL inherit; true/false force on/off for this worker.';
+COMMENT ON COLUMN workers.auto_lunch_offset_minutes IS
+    'NULL inherit; minutes after punch-in when using offset_from_shift_start.';
 
 -- ---------------------------------------------------------------------------
 -- Lunch break lifecycle: auto vs manual start/end, notification, early return
@@ -157,24 +166,38 @@ SELECT
     CASE
         WHEN NOT COALESCE(w.auto_lunch_enabled, l.auto_lunch_enabled, false)
             THEN NULL
-        ELSE COALESCE(w.auto_lunch_trigger_type, l.auto_lunch_trigger_type)
+        ELSE COALESCE(
+            w.auto_lunch_trigger_type,
+            l.auto_lunch_trigger_type,
+            'offset_from_shift_start'
+        )
     END AS effective_trigger_type,
     CASE
         WHEN NOT COALESCE(w.auto_lunch_enabled, l.auto_lunch_enabled, false)
             THEN NULL
-        WHEN COALESCE(w.auto_lunch_trigger_type, l.auto_lunch_trigger_type)
-            = 'scheduled_time'
-            THEN COALESCE(w.auto_lunch_trigger_time, l.auto_lunch_trigger_time)
+        WHEN COALESCE(
+            w.auto_lunch_trigger_type,
+            l.auto_lunch_trigger_type,
+            'offset_from_shift_start'
+        ) = 'offset_from_shift_start'
+            THEN COALESCE(
+                w.auto_lunch_offset_minutes,
+                l.auto_lunch_offset_minutes,
+                240
+            )
         ELSE NULL
-    END AS effective_trigger_time,
+    END AS effective_offset_minutes,
     CASE
         WHEN NOT COALESCE(w.auto_lunch_enabled, l.auto_lunch_enabled, false)
             THEN NULL
-        WHEN COALESCE(w.auto_lunch_trigger_type, l.auto_lunch_trigger_type)
-            = 'hours_worked'
-            THEN COALESCE(w.auto_lunch_hours_worked, l.auto_lunch_hours_worked)
+        WHEN COALESCE(
+            w.auto_lunch_trigger_type,
+            l.auto_lunch_trigger_type,
+            'offset_from_shift_start'
+        ) = 'scheduled_time'
+            THEN COALESCE(w.auto_lunch_trigger_time, l.auto_lunch_trigger_time)
         ELSE NULL
-    END AS effective_hours_worked,
+    END AS effective_trigger_time,
     CASE
         WHEN NOT COALESCE(w.auto_lunch_enabled, l.auto_lunch_enabled, false)
             THEN NULL
@@ -190,13 +213,13 @@ SELECT
         ELSE COALESCE(w.auto_lunch_is_paid, l.auto_lunch_is_paid, false)
     END AS effective_is_paid,
     w.auto_lunch_trigger_type AS worker_trigger_type_override,
+    w.auto_lunch_offset_minutes AS worker_offset_minutes_override,
     w.auto_lunch_trigger_time AS worker_trigger_time_override,
-    w.auto_lunch_hours_worked AS worker_hours_worked_override,
     w.auto_lunch_duration_minutes AS worker_duration_override,
     w.auto_lunch_is_paid AS worker_is_paid_override,
     l.auto_lunch_trigger_type AS location_trigger_type,
+    l.auto_lunch_offset_minutes AS location_offset_minutes,
     l.auto_lunch_trigger_time AS location_trigger_time,
-    l.auto_lunch_hours_worked AS location_hours_worked,
     l.auto_lunch_duration_minutes AS location_duration_minutes,
     l.auto_lunch_is_paid AS location_is_paid,
     wla.starts_on,

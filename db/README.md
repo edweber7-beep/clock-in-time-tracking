@@ -71,11 +71,11 @@ erDiagram
 
    Rows in `location_breadcrumbs` require at least one of `time_entry_id` or `vehicle_session_id`, plus worker and location scope. Indexed by `(location_id, recorded_at)` / `(worker_id, recorded_at)` and GIST on `geom`.
 
-6. **Auto-lunch policy** — At a scheduled local time (`scheduled_time` + `auto_lunch_trigger_time` in `locations.timezone`) or after N hours worked (`hours_worked`), the system opens a `lunch_breaks` row on the open time entry (`started_source = 'auto'`), notifies the worker (`notification_sent_at`), and after `duration_minutes` (default **30**) ends the break (`ended_source = 'auto'`) to clock them back in. The shift `time_entries` row stays open; lunch is a break, not a punch-out.
+6. **Auto-lunch policy** — Default trigger is **`offset_from_shift_start`**: fire **240 minutes** (4 hours) after `time_entries.punched_in_at`. Optional alternative is **`scheduled_time`** (fixed local clock time in `locations.timezone`). The system opens a `lunch_breaks` row on the open time entry (`started_source = 'auto'`), notifies the worker (`notification_sent_at`), and after `duration_minutes` (default **30**) ends the break (`ended_source = 'auto'`) to clock them back in. The shift `time_entries` row stays open; lunch is a break, not a punch-out.
 
-   **Location defaults:** `auto_lunch_enabled`, `auto_lunch_trigger_type`, trigger time or hours-worked, `auto_lunch_duration_minutes` (default 30), `auto_lunch_is_paid`.
+   **Location defaults:** `auto_lunch_enabled` (default off); `auto_lunch_trigger_type` default `offset_from_shift_start`; `auto_lunch_offset_minutes` default **240**; optional `auto_lunch_trigger_time` for `scheduled_time`; `auto_lunch_duration_minutes` default **30**; `auto_lunch_is_paid`.
 
-   **Worker overrides:** same columns on `workers`, all nullable. **Precedence:** worker when `NOT NULL` → else location → else **off**. Duration / paid / trigger fields coalesce worker → location when effectively enabled.
+   **Worker overrides:** same columns on `workers`, all nullable. **Precedence:** worker when `NOT NULL` → else location → else **off**. Offset / duration / paid / trigger fields coalesce worker → location (then 240 / 30 defaults) when effectively enabled.
 
    **Manual early end:** worker may end lunch before `scheduled_end_at` with `ended_source = 'manual'`; generated `ended_early` is true in that case.
 
@@ -121,5 +121,5 @@ See `examples/`:
 - `01_hours_per_location.sql` — worked hours by location (lunch unpaid deducted)
 - `02_vehicle_productivity_per_time_entry.sql` — vehicle productivity metrics per time entry
 - `03_effective_breadcrumb_settings.sql` — effective breadcrumb on/off + interval (worker > location > off)
-- `04_effective_auto_lunch_settings.sql` — effective auto-lunch policy (worker > location > off)
+- `04_effective_auto_lunch_settings.sql` — effective auto-lunch policy (default 240 min after punch-in; worker > location > off)
 - `05_auto_lunch_breaks.sql` — auto lunch events, notifications, and early manual ends

@@ -1,4 +1,6 @@
 -- Effective auto-lunch policy per worker/location assignment.
+-- Default trigger: offset_from_shift_start (240 min after punch-in).
+-- Optional alternative: scheduled_time.
 -- Precedence: worker override (when set) > location default > off.
 
 SELECT
@@ -13,8 +15,8 @@ SELECT
     effective_auto_lunch_enabled,
     enabled_source,
     effective_trigger_type,
+    effective_offset_minutes,
     effective_trigger_time,
-    effective_hours_worked,
     effective_duration_minutes,
     effective_is_paid
 FROM worker_location_auto_lunch_settings
