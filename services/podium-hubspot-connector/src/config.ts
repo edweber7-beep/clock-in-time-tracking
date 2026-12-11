@@ -24,6 +24,8 @@ export interface AppConfig {
   port: number;
   host: string;
   dataDir: string;
+  /** Bearer token required for GET /unmatched. Empty disables the route. */
+  adminToken: string;
   podium: {
     apiBaseUrl: string;
     accessToken: string;
@@ -87,6 +89,7 @@ export function loadConfig(env: EnvMap = process.env): AppConfig {
     port: Number(optionalEnv(env, "PORT", "8787")),
     host: optionalEnv(env, "HOST", "0.0.0.0"),
     dataDir: optionalEnv(env, "DATA_DIR", "./data"),
+    adminToken: optionalEnv(env, "CONNECTOR_ADMIN_TOKEN", ""),
     podium: {
       apiBaseUrl: optionalEnv(
         env,
@@ -126,11 +129,13 @@ export function buildConfig(partial: {
   podiumApiBaseUrl?: string;
   hubspotApiBaseUrl?: string;
   webhookToleranceSeconds?: number;
+  adminToken?: string;
 }): AppConfig {
   return {
     port: 8787,
     host: "127.0.0.1",
     dataDir: partial.dataDir ?? "./data",
+    adminToken: partial.adminToken ?? "test-admin-token",
     podium: {
       apiBaseUrl: (partial.podiumApiBaseUrl ?? "https://api.podium.test").replace(
         /\/$/,

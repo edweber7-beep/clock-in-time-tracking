@@ -87,7 +87,7 @@ Routing with two portals defaults to **search distribution first, then Car Toys*
 | --- | --- | --- |
 | `GET` | `/healthz` | Liveness |
 | `POST` | `/webhooks/podium` | Signed Podium webhook receiver |
-| `GET` | `/unmatched` | List queued unmatched calls (ops) |
+| `GET` | `/unmatched` | List queued unmatched calls (ops). Requires `Authorization: Bearer $CONNECTOR_ADMIN_TOKEN`; disabled (404) if the token is unset. |
 
 ## Tests
 
