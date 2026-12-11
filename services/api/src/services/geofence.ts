@@ -23,9 +23,16 @@ export async function checkGeofence(
   }
 
   if (!coords) {
-    if (!options.allowWithoutGps) {
+    // GPS skip is only for explicit PC/browser punches when the location
+    // allows it. Mobile/api/unspecified clients must send coordinates so
+    // geofencing cannot be bypassed by omitting coords.
+    const pcWithoutGps =
+      options.clientHint === "pc" && options.allowWithoutGps;
+    if (!pcWithoutGps) {
       throw forbidden(
-        "This location requires GPS coordinates for punches (PC punches disabled)",
+        options.clientHint === "pc"
+          ? "This location requires GPS coordinates for punches (PC punches disabled)"
+          : "GPS coordinates are required for this punch (set client to pc only for desk/browser punches without GPS)",
       );
     }
     return {

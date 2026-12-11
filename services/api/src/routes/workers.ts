@@ -113,6 +113,9 @@ workersRouter.patch(
   async (req, res, next) => {
     try {
       const body = workerBody.partial().parse(req.body);
+      // Only overwrite nullable override columns when the field is present in
+      // the body (including explicit null to clear / inherit). Partial patches
+      // must not wipe unspecified breadcrumb/auto-lunch overrides.
       const { rows } = await pool.query(
         `UPDATE workers SET
            first_name = COALESCE($2, first_name),
@@ -121,22 +124,22 @@ workersRouter.patch(
            phone = COALESCE($5, phone),
            external_payroll_id = COALESCE($6, external_payroll_id),
            is_active = COALESCE($7, is_active),
-           breadcrumbs_enabled = CASE WHEN $8::boolean IS NULL AND $15::boolean IS NOT TRUE
-             THEN breadcrumbs_enabled ELSE $8 END,
-           breadcrumb_interval_seconds = CASE WHEN $9::int IS NULL AND $15::boolean IS NOT TRUE
-             THEN breadcrumb_interval_seconds ELSE $9 END,
-           auto_lunch_enabled = CASE WHEN $10::boolean IS NULL AND $15::boolean IS NOT TRUE
-             THEN auto_lunch_enabled ELSE $10 END,
-           auto_lunch_trigger_type = CASE WHEN $11::text IS NULL AND $15::boolean IS NOT TRUE
-             THEN auto_lunch_trigger_type ELSE $11 END,
-           auto_lunch_offset_minutes = CASE WHEN $12::int IS NULL AND $15::boolean IS NOT TRUE
-             THEN auto_lunch_offset_minutes ELSE $12 END,
-           auto_lunch_trigger_time = CASE WHEN $13::time IS NULL AND $15::boolean IS NOT TRUE
-             THEN auto_lunch_trigger_time ELSE $13::time END,
-           auto_lunch_duration_minutes = CASE WHEN $14::int IS NULL AND $15::boolean IS NOT TRUE
-             THEN auto_lunch_duration_minutes ELSE $14 END,
-           auto_lunch_is_paid = CASE WHEN $16::boolean IS NULL AND $15::boolean IS NOT TRUE
-             THEN auto_lunch_is_paid ELSE $16 END,
+           breadcrumbs_enabled = CASE WHEN $15::boolean
+             THEN $8 ELSE breadcrumbs_enabled END,
+           breadcrumb_interval_seconds = CASE WHEN $16::boolean
+             THEN $9 ELSE breadcrumb_interval_seconds END,
+           auto_lunch_enabled = CASE WHEN $17::boolean
+             THEN $10 ELSE auto_lunch_enabled END,
+           auto_lunch_trigger_type = CASE WHEN $18::boolean
+             THEN $11 ELSE auto_lunch_trigger_type END,
+           auto_lunch_offset_minutes = CASE WHEN $19::boolean
+             THEN $12 ELSE auto_lunch_offset_minutes END,
+           auto_lunch_trigger_time = CASE WHEN $20::boolean
+             THEN $13::time ELSE auto_lunch_trigger_time END,
+           auto_lunch_duration_minutes = CASE WHEN $21::boolean
+             THEN $14 ELSE auto_lunch_duration_minutes END,
+           auto_lunch_is_paid = CASE WHEN $22::boolean
+             THEN $23 ELSE auto_lunch_is_paid END,
            updated_at = now()
          WHERE id = $1
          RETURNING *`,
@@ -165,7 +168,14 @@ workersRouter.patch(
           body.autoLunchDurationMinutes === undefined
             ? null
             : body.autoLunchDurationMinutes,
-          true,
+          body.breadcrumbsEnabled !== undefined,
+          body.breadcrumbIntervalSeconds !== undefined,
+          body.autoLunchEnabled !== undefined,
+          body.autoLunchTriggerType !== undefined,
+          body.autoLunchOffsetMinutes !== undefined,
+          body.autoLunchTriggerTime !== undefined,
+          body.autoLunchDurationMinutes !== undefined,
+          body.autoLunchIsPaid !== undefined,
           body.autoLunchIsPaid === undefined ? null : body.autoLunchIsPaid,
         ],
       );

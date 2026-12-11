@@ -105,6 +105,17 @@ describe("clock-in API", () => {
       .expect(403);
   });
 
+  it("rejects mobile punch without GPS even when allow_punch_without_gps is true", async () => {
+    await request(app)
+      .post("/punches/in")
+      .set("Authorization", `Bearer ${seed.workerToken}`)
+      .send({
+        locationId: seed.location.id,
+        client: "mobile",
+      })
+      .expect(403);
+  });
+
   it("handles manual lunch start/end", async () => {
     await request(app)
       .post("/punches/in")
