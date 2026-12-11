@@ -1,6 +1,6 @@
 # Database
 
-Postgres + PostGIS schema for clock-in / time tracking: locations (store or property), workers, geofences, time entries, lunch breaks (including auto-lunch), independent vehicle sessions, productivity metrics, GPS breadcrumbs, and outside-sales client visits.
+Postgres + PostGIS schema for clock-in / time tracking: locations (store or property), workers, geofences, time entries, lunch breaks (including auto-lunch), independent vehicle sessions, productivity metrics, GPS breadcrumbs, outside-sales client visits, and per-jurisdiction labor rule sets.
 
 API language is Node; geofencing uses PostGIS in this database (not a third-party maps geofence product).
 
@@ -17,7 +17,7 @@ db/
 
 | Table | Purpose |
 | --- | --- |
-| `locations` | Store or property sites; timezone; default breadcrumb + auto-lunch policy |
+| `locations` | Store or property sites; timezone; breadcrumb + auto-lunch policy; `labor_jurisdiction_code` |
 | `workers` | People who punch and use vehicles; optional breadcrumb and auto-lunch overrides |
 | `worker_location_assignments` | Which workers belong to which locations (dated) |
 | `geofences` | Radius or polygon fences scoped to a location (`geography`, GIST) |
@@ -32,6 +32,10 @@ db/
 | `clients` | Customer accounts (segment, address + PostGIS point, optional geofence, CRM portal/record/url, territory) |
 | `client_visits` | Visit check-in/out nested under a time entry; geo + geofence verified; `auto`\|`manual` source |
 | `client_visit_time_summary` | View: visit hours vs worked hours; filterable by `segment_code` (visit ⊆ time entry; not extra pay) |
+| `labor_jurisdictions` | Extensible jurisdictions (CO, WA, OR, UT-ready, …) |
+| `labor_rule_sets` | Versioned, data-driven meal/rest/OT/rounding/retention/auto-meal guidance per jurisdiction |
+| `labor_compliance_events` | Missed/late meal, missed rest, auto-lunch without relief, etc. |
+| `location_auto_lunch_labor_reconcile` | View: location auto-lunch settings vs current jurisdiction rule set |
 
 ## Entity relationship
 
@@ -59,6 +63,12 @@ erDiagram
     workers ||--o{ client_visits : visits
     time_entries ||--o{ client_visits : "visit subset of hours"
     locations ||--o{ client_visits : scopes
+    labor_jurisdictions ||--o{ labor_rule_sets : versions
+    labor_jurisdictions ||--o{ locations : assigns
+    labor_rule_sets ||--o{ labor_compliance_events : evaluated_against
+    locations ||--o{ labor_compliance_events : scopes
+    workers ||--o{ labor_compliance_events : subjects
+    time_entries ||--o{ labor_compliance_events : during
 ```
 
 ## Key design decisions
@@ -101,6 +111,12 @@ erDiagram
 
    **Pay vs productivity:** visit time is a **subset of worked hours** on that time entry — used for CRM/customer productivity reporting, **not** additional payable time. Filter `client_visit_time_summary` / examples `06`–`09` by `segment_code` (and optionally `crm_portal_id`).
 
+8. **Labor jurisdictions & rule sets (data-driven)** — `labor_jurisdictions` (CO, WA, OR, UT-ready, extensible) each have versioned `labor_rule_sets` storing meal timing windows, rest breaks, OT thresholds (daily/weekly/consecutive), missed-break pay flags, rounding mode, minors flags, record retention, and auto-meal guidance. **No hard-coded state logic** — engines read the current rule set for `locations.labor_jurisdiction_code`. Seeded from Project `docs/labor-law-compliance.md` (research 2025-12-11) with `source_notes` and **`legal_confirmation_notes`** (open questions for counsel — not product decisions).
+
+   **Compliance events:** `labor_compliance_events` records `missed_meal`, `late_meal`, `missed_rest`, `auto_lunch_without_relief`, `interrupted_meal`, `meal_window_violation`, etc., linked to worker, time entry, and location.
+
+   **Auto-lunch reconcile:** view `location_auto_lunch_labor_reconcile` (example `11`) compares each location’s `auto_lunch_*` settings to the jurisdiction’s suggested offset/duration and flags confirmation / duty-free attestation needs.
+
 ### Breadcrumb retention
 
 Breadcrumbs are high-volume. This schema does **not** auto-purge. Operators should define a retention policy (for example 30–90 days) and delete or archive old rows with a scheduled job, e.g. `DELETE FROM location_breadcrumbs WHERE recorded_at < now() - interval '90 days';`. Prefer partitioning by time later if volume grows. Do not keep indefinite trail history in the primary OLTP database unless compliance requires it.
@@ -132,7 +148,9 @@ for f in db/migrations/*.sql; do
 done
 ```
 
-There is no migration runner in-repo yet; apply files in order with `psql` (or wire them into the Node API’s migrator later).
+The Node API (`services/api`) can apply migrations via `npm run migrate` (tracks `schema_migrations`). You can still apply files in order with `psql`.
+
+Migration `013_auth_and_punch_policy.sql` adds worker/admin credentials, payroll API keys, worker notifications, and location punch policy columns (`allow_punch_without_gps`, `geofence_enforcement`) used by the API for PC/browser punches without GPS.
 
 ## Example queries
 
@@ -147,3 +165,6 @@ See `examples/`:
 - `07_client_visits_by_client.sql` — time with each customer (segment + CRM portal filters)
 - `08_client_visits_by_location.sql` — visits per territory/location (by segment)
 - `09_visit_time_vs_worked_hours.sql` — visit hours as a share of the linked time entry (by segment)
+- `10_labor_rule_sets_by_jurisdiction.sql` — current rule sets (CO/WA/OR/UT) with counsel flags
+- `11_auto_lunch_labor_reconcile.sql` — location auto-lunch vs jurisdiction rule set
+- `12_labor_compliance_events.sql` — missed/late meal, missed rest, auto-lunch without relief
