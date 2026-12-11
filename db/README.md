@@ -28,9 +28,10 @@ db/
 | `location_breadcrumbs` | GPS trail points linked to a time entry and/or vehicle session |
 | `worker_location_breadcrumb_settings` | View: effective breadcrumb on/off + interval per worker/location assignment |
 | `worker_location_auto_lunch_settings` | View: effective auto-lunch policy per worker/location assignment |
-| `clients` | Customer accounts (address + PostGIS point, optional geofence radius, CRM id/url, territory `location_id`) |
+| `client_segments` | Extensible segment lookup (`distribution`, `cartoys_wholesale`, …) |
+| `clients` | Customer accounts (segment, address + PostGIS point, optional geofence, CRM portal/record/url, territory) |
 | `client_visits` | Visit check-in/out nested under a time entry; geo + geofence verified; `auto`\|`manual` source |
-| `client_visit_time_summary` | View: visit hours vs worked hours (visit ⊆ time entry; not extra pay) |
+| `client_visit_time_summary` | View: visit hours vs worked hours; filterable by `segment_code` (visit ⊆ time entry; not extra pay) |
 
 ## Entity relationship
 
@@ -52,6 +53,7 @@ erDiagram
     workers ||--o{ location_breadcrumbs : records
     time_entries ||--o{ location_breadcrumbs : "and/or"
     vehicle_sessions ||--o{ location_breadcrumbs : "and/or"
+    client_segments ||--o{ clients : classifies
     locations ||--o{ clients : territory
     clients ||--o{ client_visits : hosts
     workers ||--o{ client_visits : visits
@@ -89,11 +91,15 @@ erDiagram
 
    Resolve via `worker_location_auto_lunch_settings` or `examples/04_effective_auto_lunch_settings.sql`. Event listing: `examples/05_auto_lunch_breaks.sql`.
 
-7. **Client visits (outside sales)** — After a normal punch-in, a worker can check into a **client visit**. `clients` hold customer accounts (address, optional `geo_point` + `geofence_radius_meters`, CRM `provider` / `external_id` / `url`, assigned territory via `location_id`). `client_visits` are their own entity linked to **worker**, **time entry**, **client**, and **location**, with check-in/out timestamps and coords, `geofence_verified`, `source` (`auto`\|`manual`), and notes/outcome.
+7. **Client visits (outside sales)** — After a normal punch-in, a worker can check into a **client visit**. `clients` hold customer accounts (address, optional `geo_point` + `geofence_radius_meters`, assigned territory via `location_id`). `client_visits` are their own entity linked to **worker**, **time entry**, **client**, and **location**, with check-in/out timestamps and coords, `geofence_verified`, `source` (`auto`\|`manual`), and notes/outcome.
+
+   **Segments (HubSpot):** HubSpot already holds two client sets — **distribution** and **Car Toys wholesale**. `client_segments` is an extensible lookup seeded with `distribution` and `cartoys_wholesale`; `clients.segment_code` references it. Add new rows to the lookup when more sets appear.
+
+   **CRM portal vs record:** `crm_provider` (e.g. `hubspot`), `crm_portal_id` (HubSpot portal/account when the two sets live in separate portals), `crm_external_id` (HubSpot record id), and `crm_url` (deep link). Uniqueness of external ids is per `(provider, portal, external_id)`.
 
    **Rules:** a visit must sit inside its linked time entry punch window (trigger-enforced); only **one open visit per worker** (partial unique index). Closing the time entry while a visit is still open is rejected until the visit is closed.
 
-   **Pay vs productivity:** visit time is a **subset of worked hours** on that time entry — used for CRM/customer productivity reporting, **not** additional payable time. See `client_visit_time_summary` and examples `06`–`09`.
+   **Pay vs productivity:** visit time is a **subset of worked hours** on that time entry — used for CRM/customer productivity reporting, **not** additional payable time. Filter `client_visit_time_summary` / examples `06`–`09` by `segment_code` (and optionally `crm_portal_id`).
 
 ### Breadcrumb retention
 
@@ -137,7 +143,7 @@ See `examples/`:
 - `03_effective_breadcrumb_settings.sql` — effective breadcrumb on/off + interval (worker > location > off)
 - `04_effective_auto_lunch_settings.sql` — effective auto-lunch policy (default 240 min after punch-in; worker > location > off)
 - `05_auto_lunch_breaks.sql` — auto lunch events, notifications, and early manual ends
-- `06_client_visits_by_worker.sql` — visit counts/hours per worker
-- `07_client_visits_by_client.sql` — time with each customer
-- `08_client_visits_by_location.sql` — visits per territory/location
-- `09_visit_time_vs_worked_hours.sql` — visit hours as a share of the linked time entry
+- `06_client_visits_by_worker.sql` — visit counts/hours per worker (filterable by `segment_code`)
+- `07_client_visits_by_client.sql` — time with each customer (segment + CRM portal filters)
+- `08_client_visits_by_location.sql` — visits per territory/location (by segment)
+- `09_visit_time_vs_worked_hours.sql` — visit hours as a share of the linked time entry (by segment)

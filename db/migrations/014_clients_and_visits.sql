@@ -5,11 +5,42 @@
 -- Numbered 014 so it does not collide with API PR migration 013.
 
 -- ---------------------------------------------------------------------------
+-- Client segments (extensible lookup)
+-- HubSpot already holds two sets: distribution + Car Toys wholesale.
+-- ---------------------------------------------------------------------------
+CREATE TABLE client_segments (
+    code            text PRIMARY KEY,
+    label           text NOT NULL,
+    description     text,
+    sort_order      integer NOT NULL DEFAULT 0,
+    is_active       boolean NOT NULL DEFAULT true,
+    created_at      timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO client_segments (code, label, description, sort_order) VALUES
+    (
+        'distribution',
+        'Distribution',
+        'Distribution customers (HubSpot set).',
+        10
+    ),
+    (
+        'cartoys_wholesale',
+        'Car Toys wholesale',
+        'Car Toys wholesale customers (HubSpot set).',
+        20
+    );
+
+COMMENT ON TABLE client_segments IS
+    'Extensible client segments; seed distribution + cartoys_wholesale for HubSpot sets.';
+
+-- ---------------------------------------------------------------------------
 -- Clients (customer accounts)
 -- ---------------------------------------------------------------------------
 CREATE TABLE clients (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     name            text NOT NULL,
+    segment_code    text NOT NULL REFERENCES client_segments (code),
     -- Territory / home location (store or property) for reporting & assignment.
     location_id     uuid NOT NULL REFERENCES locations (id),
     address_line1   text,
@@ -25,8 +56,11 @@ CREATE TABLE clients (
                         geofence_radius_meters IS NULL
                         OR geofence_radius_meters > 0
                     ),
-    -- CRM deep-link / sync identity (provider choice TBD at app layer).
+    -- CRM deep-link / sync identity. HubSpot: provider = 'hubspot'.
+    -- crm_portal_id = HubSpot portal/account id when segments live in
+    -- separate portals; crm_external_id = HubSpot record id; crm_url = deep link.
     crm_provider    text,
+    crm_portal_id   text,
     crm_external_id text,
     crm_url         text,
     is_active       boolean NOT NULL DEFAULT true,
@@ -37,27 +71,46 @@ CREATE TABLE clients (
         geofence_radius_meters IS NULL OR geo_point IS NOT NULL
     ),
     CONSTRAINT clients_crm_pair CHECK (
-        (crm_provider IS NULL AND crm_external_id IS NULL)
-        OR (crm_provider IS NOT NULL AND crm_external_id IS NOT NULL)
+        (
+            crm_provider IS NULL
+            AND crm_external_id IS NULL
+            AND crm_portal_id IS NULL
+        )
+        OR (
+            crm_provider IS NOT NULL
+            AND crm_external_id IS NOT NULL
+        )
     )
 );
 
+-- Uniqueness is per CRM portal so the same record id can exist in two portals.
 CREATE UNIQUE INDEX clients_crm_external_uidx
-    ON clients (crm_provider, crm_external_id)
+    ON clients (crm_provider, crm_portal_id, crm_external_id)
+    NULLS NOT DISTINCT
     WHERE crm_external_id IS NOT NULL;
 
 CREATE INDEX clients_location_idx ON clients (location_id);
+CREATE INDEX clients_segment_idx ON clients (segment_code);
+CREATE INDEX clients_segment_location_idx ON clients (segment_code, location_id);
 CREATE INDEX clients_name_idx ON clients (name);
 CREATE INDEX clients_active_idx ON clients (is_active) WHERE is_active;
 CREATE INDEX clients_geo_point_gist ON clients USING gist (geo_point);
+CREATE INDEX clients_crm_portal_idx
+    ON clients (crm_provider, crm_portal_id)
+    WHERE crm_portal_id IS NOT NULL;
 
 COMMENT ON TABLE clients IS
     'Customer accounts for outside sales; CRM fields open the record in an external CRM.';
+COMMENT ON COLUMN clients.segment_code IS
+    'Client segment (distribution, cartoys_wholesale, or later codes in client_segments).';
 COMMENT ON COLUMN clients.location_id IS
     'Assigned territory / location for per-location reporting.';
 COMMENT ON COLUMN clients.geofence_radius_meters IS
     'Optional radius around geo_point for visit check-in verification.';
-
+COMMENT ON COLUMN clients.crm_portal_id IS
+    'CRM account/portal id (e.g. HubSpot portal) when segments use separate portals.';
+COMMENT ON COLUMN clients.crm_external_id IS
+    'CRM record id within the portal (e.g. HubSpot contact/company id).';
 -- ---------------------------------------------------------------------------
 -- Client visits (own entity; nested under an open time entry)
 -- ---------------------------------------------------------------------------
@@ -178,6 +231,8 @@ SELECT
     w.last_name,
     cv.client_id,
     c.name AS client_name,
+    c.segment_code,
+    cs.label AS segment_label,
     cv.location_id,
     l.name AS location_name,
     cv.time_entry_id,
@@ -205,13 +260,15 @@ SELECT
         )
     END AS visit_share_of_worked_hours,
     c.crm_provider,
+    c.crm_portal_id,
     c.crm_external_id,
     c.crm_url
 FROM client_visits cv
 JOIN workers w ON w.id = cv.worker_id
 JOIN clients c ON c.id = cv.client_id
+JOIN client_segments cs ON cs.code = c.segment_code
 JOIN locations l ON l.id = cv.location_id
 JOIN time_entries te ON te.id = cv.time_entry_id;
 
 COMMENT ON VIEW client_visit_time_summary IS
-    'Visit hours are a subset of worked hours on the linked time entry; not additional pay.';
+    'Visit hours are a subset of worked hours on the linked time entry; not additional pay. Filter by segment_code.';
