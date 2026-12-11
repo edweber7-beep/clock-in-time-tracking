@@ -1,5 +1,125 @@
-# Database (planned)
+# Database
 
-Postgres schema and migrations for locations (store or property), workers, time entries, lunch breaks, geofences, and vehicle sessions.
+Postgres + PostGIS schema for clock-in / time tracking: locations (store or property), workers, geofences, time entries, lunch breaks (including auto-lunch), independent vehicle sessions, productivity metrics, and GPS breadcrumbs.
 
-Time entries, vehicle sessions, and geofences are scoped to a location. No schema files here yet.
+API language is Node; geofencing uses PostGIS in this database (not a third-party maps geofence product).
+
+## Layout
+
+```
+db/
+  migrations/     Numbered plain SQL (apply in order)
+  examples/       Short reporting queries
+  README.md       This file
+```
+
+## Schema overview
+
+| Table | Purpose |
+| --- | --- |
+| `locations` | Store or property sites; timezone; default breadcrumb + auto-lunch policy |
+| `workers` | People who punch and use vehicles; optional breadcrumb and auto-lunch overrides |
+| `worker_location_assignments` | Which workers belong to which locations (dated) |
+| `geofences` | Radius or polygon fences scoped to a location (`geography`, GIST) |
+| `time_entries` | Punch in/out with coords + geofence validation result; location-scoped |
+| `lunch_breaks` | Paid/unpaid breaks; `started_source` / `ended_source` (`auto`\|`manual`); notification + early-end markers |
+| `vehicle_sessions` | Own entity: vehicle check-in/out, coords, identifier; linked to worker/location/(optional) time entry |
+| `vehicle_productivity_metrics` | Attributes vehicle use to worked hours for payroll/productivity |
+| `location_breadcrumbs` | GPS trail points linked to a time entry and/or vehicle session |
+| `worker_location_breadcrumb_settings` | View: effective breadcrumb on/off + interval per worker/location assignment |
+| `worker_location_auto_lunch_settings` | View: effective auto-lunch policy per worker/location assignment |
+
+## Entity relationship
+
+```mermaid
+erDiagram
+    locations ||--o{ worker_location_assignments : assigns
+    workers ||--o{ worker_location_assignments : assigned
+    locations ||--o{ geofences : scopes
+    locations ||--o{ time_entries : scopes
+    workers ||--o{ time_entries : punches
+    time_entries ||--o{ lunch_breaks : "manual or auto-lunch"
+    locations ||--o{ vehicle_sessions : scopes
+    workers ||--o{ vehicle_sessions : operates
+    time_entries ||--o{ vehicle_sessions : "optional link"
+    vehicle_sessions ||--o{ vehicle_productivity_metrics : measures
+    time_entries ||--o{ vehicle_productivity_metrics : "worked hours"
+    locations ||--o{ vehicle_productivity_metrics : scopes
+    locations ||--o{ location_breadcrumbs : scopes
+    workers ||--o{ location_breadcrumbs : records
+    time_entries ||--o{ location_breadcrumbs : "and/or"
+    vehicle_sessions ||--o{ location_breadcrumbs : "and/or"
+```
+
+## Key design decisions
+
+1. **Location scope** — Time entries, vehicle sessions, geofences, breadcrumbs, and productivity metrics all carry `location_id` so payroll and ops can filter per store/property without joining through other entities alone. Indexes favor `(location_id, …_at)` reporting.
+
+2. **PostGIS `geography`** — Points and polygons use `geography(..., 4326)` so distance/containment work in meters on the spheroid. Geofences keep a searchable `geom` polygon; radius fences also store `center` + `radius_meters` as source params (app should set `geom = ST_Buffer(center, radius_meters)`).
+
+3. **Geofence validation on punches** — `time_entries` stores punch coordinates and a discrete result (`inside` / `outside` / `unknown` / `skipped`) plus optional fence FK, so enforcement decisions survive even if fence geometry later changes.
+
+4. **Vehicle sessions are independent** — Check-in/out times and coords live on `vehicle_sessions`, not as columns on `time_entries`. `time_entry_id` is optional so the session lifecycle can diverge from hours; `vehicle_productivity_metrics` is the explicit hours↔productivity link payroll should use.
+
+5. **Breadcrumb capture defaults per location, with per-worker overrides** — `locations.breadcrumbs_enabled` and `locations.breadcrumb_interval_seconds` are the site defaults. `workers.breadcrumbs_enabled` and `workers.breadcrumb_interval_seconds` are **nullable overrides**.
+
+   **Precedence (enabled):** worker value when `NOT NULL` → else location value → else **off** (`false`). A worker set to `false` forces off even if the location is on; `NULL` means inherit.
+
+   **Precedence (interval):** when capture is effectively enabled, worker `breadcrumb_interval_seconds` when `NOT NULL` → else location interval. Interval is `NULL` when effectively disabled.
+
+   Resolve via the `worker_location_breadcrumb_settings` view (one row per assignment) or `examples/03_effective_breadcrumb_settings.sql`. Mobile/API should use `effective_breadcrumbs_enabled` and `effective_breadcrumb_interval_seconds`.
+
+   Rows in `location_breadcrumbs` require at least one of `time_entry_id` or `vehicle_session_id`, plus worker and location scope. Indexed by `(location_id, recorded_at)` / `(worker_id, recorded_at)` and GIST on `geom`.
+
+6. **Auto-lunch policy** — Default trigger is **`offset_from_shift_start`**: fire **240 minutes** (4 hours) after `time_entries.punched_in_at`. Optional alternative is **`scheduled_time`** (fixed local clock time in `locations.timezone`). The system opens a `lunch_breaks` row on the open time entry (`started_source = 'auto'`), notifies the worker (`notification_sent_at`), and after `duration_minutes` (default **30**) ends the break (`ended_source = 'auto'`) to clock them back in. The shift `time_entries` row stays open; lunch is a break, not a punch-out.
+
+   **Location defaults:** `auto_lunch_enabled` (default off); `auto_lunch_trigger_type` default `offset_from_shift_start`; `auto_lunch_offset_minutes` default **240**; optional `auto_lunch_trigger_time` for `scheduled_time`; `auto_lunch_duration_minutes` default **30**; `auto_lunch_is_paid`.
+
+   **Worker overrides:** same columns on `workers`, all nullable. **Precedence:** worker when `NOT NULL` → else location → else **off**. Offset / duration / paid / trigger fields coalesce worker → location (then 240 / 30 defaults) when effectively enabled.
+
+   **Manual early end:** worker may end lunch before `scheduled_end_at` with `ended_source = 'manual'`; generated `ended_early` is true in that case.
+
+   Resolve via `worker_location_auto_lunch_settings` or `examples/04_effective_auto_lunch_settings.sql`. Event listing: `examples/05_auto_lunch_breaks.sql`.
+
+### Breadcrumb retention
+
+Breadcrumbs are high-volume. This schema does **not** auto-purge. Operators should define a retention policy (for example 30–90 days) and delete or archive old rows with a scheduled job, e.g. `DELETE FROM location_breadcrumbs WHERE recorded_at < now() - interval '90 days';`. Prefer partitioning by time later if volume grows. Do not keep indefinite trail history in the primary OLTP database unless compliance requires it.
+
+## Apply migrations locally
+
+Requires Postgres 14+ with PostGIS 3.x.
+
+```bash
+# Example: local DB
+createdb clock_in
+psql -d clock_in -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+
+# Apply in numeric order
+for f in db/migrations/*.sql; do
+  psql -d clock_in -v ON_ERROR_STOP=1 -f "$f"
+done
+```
+
+Docker alternative:
+
+```bash
+docker run --name clock-in-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=clock_in \
+  -p 5432:5432 -d postgis/postgis:16-3.4
+
+# wait for ready, then:
+for f in db/migrations/*.sql; do
+  psql "postgres://postgres:postgres@localhost:5432/clock_in" -v ON_ERROR_STOP=1 -f "$f"
+done
+```
+
+There is no migration runner in-repo yet; apply files in order with `psql` (or wire them into the Node API’s migrator later).
+
+## Example queries
+
+See `examples/`:
+
+- `01_hours_per_location.sql` — worked hours by location (lunch unpaid deducted)
+- `02_vehicle_productivity_per_time_entry.sql` — vehicle productivity metrics per time entry
+- `03_effective_breadcrumb_settings.sql` — effective breadcrumb on/off + interval (worker > location > off)
+- `04_effective_auto_lunch_settings.sql` — effective auto-lunch policy (default 240 min after punch-in; worker > location > off)
+- `05_auto_lunch_breaks.sql` — auto lunch events, notifications, and early manual ends
