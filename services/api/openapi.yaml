@@ -1,0 +1,346 @@
+openapi: 3.1.0
+info:
+  title: Clock-in Time Tracking API
+  version: 0.1.0
+  description: |
+    Client-agnostic HTTP API for iPhone, Android, and Windows PC (Expo web) clients,
+    plus a versioned payroll-facing surface under `/v1/payroll`.
+
+    - Mobile punches typically send GPS coordinates for PostGIS geofence checks.
+    - PC / browser punches may omit coordinates; the server applies location policy
+      (`allowPunchWithoutGps`, `geofenceEnforcement`) and records `skipped` when allowed.
+    - Auto lunch is server-driven (default 4h after punch-in, 30m duration) with
+      per-location defaults and per-worker overrides.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+tags:
+  - name: Health
+  - name: Auth
+  - name: Workers
+  - name: Locations
+  - name: Punches
+  - name: Lunch
+  - name: Vehicles
+  - name: Breadcrumbs
+  - name: Notifications
+  - name: Payroll
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      tags: [Health]
+      security: []
+      summary: Liveness / DB check
+      responses:
+        "200":
+          description: OK
+  /auth/worker/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Worker login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: JWT issued
+  /auth/admin/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: JWT issued
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current principal
+      responses:
+        "200":
+          description: Auth context
+  /auth/api-keys:
+    post:
+      tags: [Auth]
+      summary: Create payroll/API key (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                scopes:
+                  type: array
+                  items: { type: string }
+                  default: [payroll:read]
+      responses:
+        "201":
+          description: Key created (secret shown once)
+  /workers:
+    get:
+      tags: [Workers]
+      summary: List workers
+      responses:
+        "200":
+          description: Worker list
+    post:
+      tags: [Workers]
+      summary: Create worker
+      responses:
+        "201":
+          description: Created
+  /workers/{workerId}/settings:
+    get:
+      tags: [Workers]
+      summary: Effective breadcrumb and auto-lunch settings
+      parameters:
+        - $ref: "#/components/parameters/workerId"
+      responses:
+        "200":
+          description: Settings from DB views
+  /locations:
+    get:
+      tags: [Locations]
+      summary: List locations
+      responses:
+        "200":
+          description: Location list
+    post:
+      tags: [Locations]
+      summary: Create location
+      responses:
+        "201":
+          description: Created
+  /locations/{locationId}/geofences:
+    get:
+      tags: [Locations]
+      summary: List geofences
+      parameters:
+        - $ref: "#/components/parameters/locationId"
+      responses:
+        "200":
+          description: Geofences
+    post:
+      tags: [Locations]
+      summary: Create radius or polygon geofence
+      parameters:
+        - $ref: "#/components/parameters/locationId"
+      responses:
+        "201":
+          description: Created
+  /punches/in:
+    post:
+      tags: [Punches]
+      summary: Punch in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PunchInRequest"
+      responses:
+        "201":
+          description: Time entry opened
+        "403":
+          description: Outside geofence or PC GPS disallowed
+  /punches/out:
+    post:
+      tags: [Punches]
+      summary: Punch out
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PunchOutRequest"
+      responses:
+        "200":
+          description: Time entry closed
+  /punches/current:
+    get:
+      tags: [Punches]
+      summary: Current open time entry and lunch
+      parameters:
+        - name: workerId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Current state
+  /lunch/start:
+    post:
+      tags: [Lunch]
+      summary: Manual lunch start
+      responses:
+        "201":
+          description: Lunch opened
+  /lunch/end:
+    post:
+      tags: [Lunch]
+      summary: Manual lunch end (including early end of auto lunch)
+      responses:
+        "200":
+          description: Lunch closed
+  /vehicles/check-in:
+    post:
+      tags: [Vehicles]
+      summary: Start vehicle session
+      responses:
+        "201":
+          description: Session opened
+  /vehicles/check-out:
+    post:
+      tags: [Vehicles]
+      summary: End vehicle session and optionally write productivity metric
+      responses:
+        "200":
+          description: Session closed
+  /breadcrumbs:
+    post:
+      tags: [Breadcrumbs]
+      summary: Ingest GPS breadcrumbs (respects effective worker/location setting)
+      responses:
+        "201":
+          description: Inserted
+        "403":
+          description: Capture disabled
+    get:
+      tags: [Breadcrumbs]
+      summary: Query breadcrumbs (admin)
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: locationId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trail points
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List worker notifications (auto lunch, etc.)
+      responses:
+        "200":
+          description: Notifications
+  /v1/payroll/hours:
+    get:
+      tags: [Payroll]
+      summary: Worked hours with unpaid lunch deducted (per-location filter)
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/from"
+        - $ref: "#/components/parameters/to"
+        - $ref: "#/components/parameters/locationIdQuery"
+        - $ref: "#/components/parameters/workerIdQuery"
+      responses:
+        "200":
+          description: Hours rows
+  /v1/payroll/vehicle-productivity:
+    get:
+      tags: [Payroll]
+      summary: Vehicle productivity metrics linked to time entries
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/from"
+        - $ref: "#/components/parameters/to"
+        - $ref: "#/components/parameters/locationIdQuery"
+        - $ref: "#/components/parameters/workerIdQuery"
+      responses:
+        "200":
+          description: Metrics rows
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Worker or admin JWT from /auth/*/login
+    apiKeyAuth:
+      type: http
+      scheme: bearer
+      description: API key secret (`ck_...`) with scopes such as payroll:read
+  parameters:
+    workerId:
+      name: workerId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    locationId:
+      name: locationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    from:
+      name: from
+      in: query
+      required: true
+      schema: { type: string, format: date-time }
+    to:
+      name: to
+      in: query
+      required: true
+      schema: { type: string, format: date-time }
+    locationIdQuery:
+      name: locationId
+      in: query
+      schema: { type: string, format: uuid }
+    workerIdQuery:
+      name: workerId
+      in: query
+      schema: { type: string, format: uuid }
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    Coords:
+      type: object
+      required: [lat, lng]
+      properties:
+        lat: { type: number }
+        lng: { type: number }
+    PunchInRequest:
+      type: object
+      required: [locationId]
+      properties:
+        locationId: { type: string, format: uuid }
+        workerId: { type: string, format: uuid }
+        coords: { $ref: "#/components/schemas/Coords" }
+        client: { type: string, enum: [mobile, pc, api] }
+        notes: { type: string, nullable: true }
+        at: { type: string, format: date-time }
+    PunchOutRequest:
+      type: object
+      properties:
+        workerId: { type: string, format: uuid }
+        coords: { $ref: "#/components/schemas/Coords" }
+        client: { type: string, enum: [mobile, pc, api] }
+        notes: { type: string, nullable: true }
+        at: { type: string, format: date-time }
