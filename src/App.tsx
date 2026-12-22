@@ -434,7 +434,7 @@ export default function App() {
       <section className="section" id="leaderboard">
         <div className="section-head">
           <h2 className="section-title">Daily salesperson leaderboard</h2>
-          <span className="status-pill">{leaderboard.status}</span>
+          <span className={leaderboard.status.startsWith("Live") ? "status-pill is-live" : "status-pill"}>{leaderboard.status}</span>
         </div>
         <div className="stack">
           <p className="body-text">{leaderboard.note}</p>

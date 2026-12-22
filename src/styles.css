@@ -127,6 +127,12 @@ body {
   white-space: nowrap;
 }
 
+.status-pill.is-live {
+  border-color: #86efac;
+  background: #dcfce7;
+  color: var(--success);
+}
+
 .progress {
   position: relative;
   padding-bottom: 0;
