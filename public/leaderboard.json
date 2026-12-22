@@ -1,0 +1,25 @@
+{
+  "status": "Pre-Launch / Ready for Daily Sync",
+  "lastUpdated": "Dec 21, 2026, 8:49 PM PT",
+  "note": "Last updated: Dec 21, 2026, 8:49 PM PT. No contest sales are recorded yet. Daily tracking starts once the CL1 to CL6 tags are written to Item.SubDescription1 in HQ and the contest start date begins. The daily query is saved as daily_contest_tracker.sql.",
+  "tier1Sales": 0,
+  "tier1Target": 250000,
+  "tier2Sales": 0,
+  "tier2Target": 500000,
+  "rows": [
+    {
+      "rank": "",
+      "salesperson": "Contest not started",
+      "store": "",
+      "closeoutSales": 0,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 0,
+      "cl1Pts": 0,
+      "totalPoints": 0,
+      "raffleTickets": 0,
+      "prizeSlot": "Pending launch"
+    }
+  ]
+}
