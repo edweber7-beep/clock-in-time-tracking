@@ -8,7 +8,6 @@ export type Vendor = {
   name: string;
   skus: number;
   units: number;
-  cost: number;
   retail: number;
   pts: number;
   s6: number;
@@ -16,13 +15,10 @@ export type Vendor = {
   s3: number;
   s2: number;
   s1: number;
-  cshare: number;
+  rshare: number;
   ushare: number;
-  bshare: number;
-  allocCost: number;
-  allocBlend: number;
-  allocCost25: number;
-  allocBlend25: number;
+  alloc15: number;
+  alloc25: number;
 };
 
 export type Sku = {
@@ -32,9 +28,7 @@ export type Sku = {
   vendor: string;
   mult: number;
   qty: number;
-  uc: number;
   retail: number;
-  cost: number;
   retVal: number;
   ppu: number;
   maxPts: number;

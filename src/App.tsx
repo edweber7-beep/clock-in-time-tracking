@@ -254,8 +254,8 @@ export default function App() {
     () =>
       SKU_DATA.rows.map((r) => {
         const mult = Number(r[4]);
-        const retail = Number(r[7]);
-        const retVal = Number(r[9]);
+        const retail = Number(r[6]);
+        const retVal = Number(r[7]);
         return {
           sku: String(r[0]),
           desc: String(r[1]),
@@ -263,14 +263,12 @@ export default function App() {
           vendor: SKU_DATA.vendors[Number(r[3])],
           mult,
           qty: Number(r[5]),
-          uc: Number(r[6]),
           retail,
-          cost: Number(r[8]),
           retVal,
           ppu: retail * mult,
           maxPts: retVal * mult,
-          last: String(r[10]),
-          net12: Number(r[11] ?? 0),
+          last: String(r[8]),
+          net12: Number(r[9] ?? 0),
         };
       }),
     [],
@@ -284,7 +282,6 @@ export default function App() {
           ...t,
           skus: rows.length,
           units: rows.reduce((a, s) => a + s.qty, 0),
-          cost: rows.reduce((a, s) => a + s.cost, 0),
           retail: rows.reduce((a, s) => a + s.retVal, 0),
           pts: rows.reduce((a, s) => a + s.maxPts, 0),
         };
@@ -295,31 +292,26 @@ export default function App() {
     () => ({
       skus: skus.length,
       units: skus.reduce((a, s) => a + s.qty, 0),
-      cost: skus.reduce((a, s) => a + s.cost, 0),
       retail: skus.reduce((a, s) => a + s.retVal, 0),
       pts: skus.reduce((a, s) => a + s.maxPts, 0),
     }),
     [skus],
   );
-  const costRatio = totals.cost / totals.retail;
   const ptsPerDollar = totals.pts / totals.retail;
 
   const [sales, setSales] = useState<number>(250000);
   const [realization, setRealization] = useState<string>("100");
   const real = Number(realization) / 100;
-  const costCleared = (sales * costRatio) / real;
-  const margin = sales - costCleared;
   const points = sales * ptsPerDollar;
   const unlocked = sales >= 250000;
   const unlocked2 = sales >= 500000;
   const prizeUnlocked = unlocked2 ? 25000 : unlocked ? 15000 : 0;
 
-  const [alloc, setAlloc] = useState<string>("cost");
   const [pool, setPool] = useState<string>("15000");
   const vendorRows = VENDORS.map((v) => ({
     ...v,
-    share: alloc === "cost" ? v.cshare : v.bshare,
-    amount: pool === "25000" ? (alloc === "cost" ? v.allocCost25 : v.allocBlend25) : alloc === "cost" ? v.allocCost : v.allocBlend,
+    share: v.rshare,
+    amount: pool === "25000" ? v.alloc25 : v.alloc15,
   }));
   const vendorTotal = vendorRows.reduce((a, v) => a + v.amount, 0);
 
@@ -363,7 +355,6 @@ export default function App() {
   const shown = filtered.slice(cur * PAGE, cur * PAGE + PAGE);
   const fTotals = {
     units: filtered.reduce((a, s) => a + s.qty, 0),
-    cost: filtered.reduce((a, s) => a + s.cost, 0),
     retail: filtered.reduce((a, s) => a + s.retVal, 0),
     pts: filtered.reduce((a, s) => a + s.maxPts, 0),
   };
@@ -376,26 +367,24 @@ export default function App() {
       };
       const head = [
         "Tier",
-        "Multiplier",
-        "Item Lookup Code",
+        "CL Tag",
+        "SKU",
         "Description",
-        "Department",
         "Vendor",
-        "Eligible Closeout Qty",
-        "Unit Cost",
-        "Retail Price",
-        "Points per Unit",
-        "Eligible Cost",
-        "Eligible Retail Value",
-        "Max Potential Points",
-        "Last Customer Sale",
-        "Net Units Sold Last 12 Months",
+        "Department",
+        "Retail",
+        "Points/unit",
+        "Eligible qty",
+        "Eligible retail",
+        "Max points",
+        "Last sold",
+        "Sold 12m",
       ];
       const lines = [head.join(",")];
       for (const s of filtered) {
         const t = TIERS.find((x) => x.mult === s.mult);
         lines.push(
-          [t ? t.name : "", s.mult + "x", s.sku, s.desc, s.dept, s.vendor, s.qty, s.uc.toFixed(2), s.retail.toFixed(2), s.ppu.toFixed(2), s.cost.toFixed(2), s.retVal.toFixed(2), s.maxPts.toFixed(2), s.last, s.net12]
+          [t ? t.name : "", s.mult + "x", s.sku, s.desc, s.vendor, s.dept, s.retail.toFixed(2), s.ppu.toFixed(2), s.qty, s.retVal.toFixed(2), s.maxPts.toFixed(2), s.last, s.net12]
             .map(esc)
             .join(","),
         );
@@ -482,7 +471,7 @@ export default function App() {
         </div>
         <div className="stack">
           <p className="body-text">
-            Tier 1: the $15,000 prize pool unlocks once closeout sales of eligible items reach $250,000, a 6% reward on that threshold. Tier 2: another $10,000 unlocks at $500,000, bringing the pool to $25,000. Salespeople earn points equal to the dollars they ring up, times the item's multiplier, so a discounted sale still earns points in proportion to what it sold for. The eligible catalog holds {int(totals.skus)} SKUs and {num1(totals.units)} units worth {usd(totals.cost)} at cost and {usd(totals.retail)} at retail, carrying up to {int(totals.pts)} points if everything sold at current retail. Eligibility rule: excludes SKUs with 50+ units sold in the last 12 months (Dec 21, 2025 to Dec 21, 2026). That removed 200 fast-moving SKUs, 9,583 units and $370,411 at cost: 196 from the 1x tier and 4 NLV items from the 6x tier. REMOTE START LEVEL 3, a $0-cost package line, was also removed.
+            Tier 1: the $15,000 prize pool unlocks once closeout sales of eligible items reach $250,000, a 6% reward on that threshold. Tier 2: another $10,000 unlocks at $500,000, bringing the pool to $25,000. Salespeople earn points equal to the dollars they ring up, times the item's multiplier, so a discounted sale still earns points in proportion to what it sold for. The eligible catalog holds {int(totals.skus)} SKUs and {num1(totals.units)} units worth {usd(totals.retail)} at retail, carrying up to {int(totals.pts)} points if everything sold at current retail. Eligibility rule: excludes SKUs with 50+ units sold in the last 12 months (Dec 21, 2025 to Dec 21, 2026). That removed 200 fast-moving SKUs and 9,583 units: 196 from the 1x tier and 4 NLV items from the 6x tier. REMOTE START LEVEL 3, a $0 package line, was also removed.
           </p>
           <div className="grid-2">
             <div className="card">
@@ -539,15 +528,13 @@ export default function App() {
                       : "Nothing yet: " + usd(250000 - sales) + " more to Tier 1",
                 ],
                 ["Next unlock", unlocked2 ? "Both tiers unlocked" : unlocked ? usd(500000 - sales) + " more to unlock the extra $10,000" : usd(250000 - sales) + " more to unlock $15,000"],
-                ["Estimated inventory cost cleared", usd(costCleared)],
-                ["Estimated gross margin on these sales", usd(margin)],
                 ["Estimated points generated (catalog mix)", int(points)],
                 ["Share of eligible retail sold", pct(sales / real / totals.retail)],
               ]}
             />
           </div>
           <p className="body-text">
-            Cost cleared and margin are estimates from the catalog's average cost-to-retail ratio of {pct(costRatio)}. Deeper discounts move more units per sales dollar, so they clear more cost but leave less margin. Points follow actual sale dollars, so discounting lowers points per unit but not points per dollar.
+            Points follow actual sale dollars, so discounting lowers points per unit but not points per dollar.
           </p>
         </div>
       </section>
@@ -559,11 +546,11 @@ export default function App() {
         <div className="stack">
           <Bars bars={tierStats.map((t) => ({ label: t.name, value: t.pts, display: int(t.pts) + " pts", meta: int(t.skus) + " SKUs" }))} />
           <DataTable
-            columns={["Tier", "Points per $1 sold", "SKUs", "Eligible units", "Eligible cost", "Eligible retail", "Max potential points"]}
-            align={["start", "end", "end", "end", "end", "end", "end"]}
+            columns={["Tier", "Points per $1 sold", "SKUs", "Eligible units", "Eligible retail", "Max potential points"]}
+            align={["start", "end", "end", "end", "end", "end"]}
             rows={[
-              ...tierStats.map((t) => [t.name, t.mult + " pts", int(t.skus), num1(t.units), usd(t.cost), usd(t.retail), int(t.pts)]),
-              ["All eligible items", "", int(totals.skus), num1(totals.units), usd(totals.cost), usd(totals.retail), int(totals.pts)],
+              ...tierStats.map((t) => [t.name, t.mult + " pts", int(t.skus), num1(t.units), usd(t.retail), int(t.pts)]),
+              ["All eligible items", "", int(totals.skus), num1(totals.units), usd(totals.retail), int(totals.pts)],
             ]}
             emphasis={5}
           />
@@ -650,15 +637,6 @@ export default function App() {
                 { value: "25000", label: "$25,000 (Tier 1 + Tier 2)" },
               ]}
             />
-            <Segmented
-              boxed
-              value={alloc}
-              onChange={(v: string) => setAlloc(v)}
-              options={[
-                { value: "cost", label: "Cost-weighted" },
-                { value: "blend", label: "50/50 cost + units" },
-              ]}
-            />
           </div>
         </div>
         <div className="stack">
@@ -668,16 +646,17 @@ export default function App() {
               .map((v) => ({ label: vendorLabel(v.name), value: v.amount, display: usd(v.amount), meta: pct(v.share) }))}
           />
           <DataTable
-            columns={["Vendor", "SKUs", "6x NLV SKUs", "Eligible units", "Eligible cost", "Share of cost", "Share of units", "Pool share", "Prize allocation"]}
-            align={["start", "end", "end", "end", "end", "end", "end", "end", "end"]}
+            columns={["Vendor", "SKUs", "6x NLV SKUs", "Eligible units", "Eligible retail", "Max points", "Share of retail", "Share of units", "Pool share", "Prize allocation"]}
+            align={["start", "end", "end", "end", "end", "end", "end", "end", "end", "end"]}
             rows={[
-              ...vendorRows.map((v) => [vendorLabel(v.name), int(v.skus), int(v.s6), num1(v.units), usd(v.cost), pct(v.cshare), pct(v.ushare), pct(v.share), usd(v.amount)]),
+              ...vendorRows.map((v) => [vendorLabel(v.name), int(v.skus), int(v.s6), num1(v.units), usd(v.retail), int(v.pts), pct(v.rshare), pct(v.ushare), pct(v.share), usd(v.amount)]),
               [
                 "Total",
                 int(VENDORS.reduce((a, v) => a + v.skus, 0)),
                 int(VENDORS.reduce((a, v) => a + v.s6, 0)),
                 num1(VENDORS.reduce((a, v) => a + v.units, 0)),
-                usd(VENDORS.reduce((a, v) => a + v.cost, 0)),
+                usd(VENDORS.reduce((a, v) => a + v.retail, 0)),
+                int(VENDORS.reduce((a, v) => a + v.pts, 0)),
                 "100.0%",
                 "100.0%",
                 "100.0%",
@@ -687,10 +666,7 @@ export default function App() {
             emphasis={vendorRows.length}
           />
           <p className="body-text">
-            {alloc === "cost"
-              ? "Cost-weighted splits the " + usd(Number(pool)) + " pool by each vendor's share of eligible closeout cost."
-              : "The blended view splits the " + usd(Number(pool)) + " pool half by share of eligible cost and half by share of eligible units, which favors vendors with many low-cost units."}{" "}
-            The top 15 vendors are listed and the other 113 are grouped as All Other Vendors. Each vendor's allocation is also the natural amount to ask that vendor to co-fund, or to set aside as a vendor-specific spiff.
+            The {usd(Number(pool))} pool is split by each vendor's share of eligible closeout retail. The top 15 vendors are listed and the other 113 are grouped as All Other Vendors. Each vendor's allocation is also the natural amount to ask that vendor to co-fund, or to set aside as a vendor-specific spiff.
           </p>
         </div>
       </section>
@@ -761,7 +737,6 @@ export default function App() {
                 }}
               >
                 <option value="maxPts">Max potential points</option>
-                <option value="cost">Eligible cost</option>
                 <option value="retVal">Eligible retail</option>
                 <option value="qty">Eligible qty</option>
                 <option value="ppu">Points per unit</option>
@@ -782,12 +757,12 @@ export default function App() {
             </label>
           </div>
           <p className="body-text">
-            {int(filtered.length)} SKUs, {num1(fTotals.units)} units, {usd(fTotals.cost)} at cost, {usd(fTotals.retail)} at retail, {int(fTotals.pts)} max potential points.
+            {int(filtered.length)} SKUs, {num1(fTotals.units)} units, {usd(fTotals.retail)} at retail, {int(fTotals.pts)} max potential points.
             {exportMsg ? " " + exportMsg : ""}
           </p>
           <DataTable
-            columns={["Tier", "SKU", "Description", "Vendor", "Department", "Retail", "Points / unit", "Eligible qty", "Eligible cost", "Eligible retail", "Max points", "Sold 12 mo", "Last sale"]}
-            align={["start", "start", "start", "start", "start", "end", "end", "end", "end", "end", "end", "end", "start"]}
+            columns={["Tier", "SKU", "Description", "Vendor", "Department", "Retail", "Points / unit", "Eligible qty", "Eligible retail", "Max points", "Sold 12 mo", "Last sale"]}
+            align={["start", "start", "start", "start", "start", "end", "end", "end", "end", "end", "end", "start"]}
             rows={shown.map((s) => [
               s.mult + "x",
               s.sku,
@@ -797,7 +772,6 @@ export default function App() {
               usd2(s.retail),
               num1(s.ppu),
               num1(s.qty),
-              usd2(s.cost),
               usd2(s.retVal),
               int(s.maxPts),
               num1(s.net12),
@@ -822,7 +796,7 @@ export default function App() {
         <details className="notes">
           <summary>Notes on the data</summary>
           <p className="body-text">
-            Sources: the $1M Sellable Excess Plan (default 90-day buffer tranche, 784 SKUs) and the 6, 12, and 24-month zero-sale lists pulled from HQ on Dec 21, 2026, with SKUs selling 50+ net customer units in the last 12 months removed, plus a read-only pull of Item.SubDescription1 from FCTHQData the same day. Sellable stock counts stores 1, 2, 4, 5, 6 (Warehouse Main), 10, 11-25, and 27. 28 SKUs have no retail price, so they show zero points until priced. Cost and retail values are HQ figures as of the pull.
+            Sources: the $1M Sellable Excess Plan (default 90-day buffer tranche, 784 SKUs) and the 6, 12, and 24-month zero-sale lists pulled from HQ on Dec 21, 2026, with SKUs selling 50+ net customer units in the last 12 months removed, plus a read-only pull of Item.SubDescription1 from FCTHQData the same day. Sellable stock counts stores 1, 2, 4, 5, 6 (Warehouse Main), 10, 11-25, and 27. 28 SKUs have no retail price, so they show zero points until priced. Retail values are HQ figures as of the pull.
           </p>
         </details>
       </section>
