@@ -32,12 +32,16 @@ const PRIZES = [
 ];
 
 const TIER2 = [
-  { place: "1st place", prize: "+$2,000 cash (1st place cash becomes $4,500)", kind: "Cash", value: 2000 },
-  { place: "2nd place", prize: "Second 7-night Cabo San Lucas trip for two (airfare + all-inclusive resort)", kind: "Trip", value: 4500 },
-  { place: "3rd place", prize: "+$1,000 cash (3rd place cash becomes $2,250)", kind: "Cash", value: 1000 },
-  { place: "4th place", prize: "+$500 cash (4th place cash becomes $1,250)", kind: "Cash", value: 500 },
-  { place: "10th place", prize: "Weber Genesis E-325 3-burner gas grill", kind: "Gear", value: 950 },
-  { place: "Points drawing", prize: "Garmin Approach S70 golf watch", kind: "Gear", value: 550 },
+  { place: "1st place", prize: "+$1,500 cash (total becomes $4,000 cash + Cabo trip, $8,500 value)", kind: "Cash", value: 1500 },
+  { place: "2nd place", prize: "Second 7-night Cabo San Lucas trip for two (total becomes $2,000 cash + Cabo trip, $6,500 value)", kind: "Trip", value: 4500 },
+  { place: "3rd place", prize: "+$1,000 cash (total becomes $2,250 cash)", kind: "Cash", value: 1000 },
+  { place: "4th place", prize: "+$750 cash (total becomes $1,500 cash)", kind: "Cash", value: 750 },
+  { place: "5th place", prize: "+$350 cash bonus (total becomes PS5 Pro + $350 cash, $1,250 value)", kind: "Cash", value: 350 },
+  { place: "6th place", prize: "+$250 cash bonus (total becomes Traeger Pro 575 + $250 cash, $1,050 value)", kind: "Cash", value: 250 },
+  { place: "7th place", prize: "+$350 cash bonus (total becomes Milwaukee M18 FUEL kit + $350 cash, $750 value)", kind: "Cash", value: 350 },
+  { place: "8th place", prize: "+$250 cash bonus (total becomes Blackstone 36 in. griddle + $250 cash, $650 value)", kind: "Cash", value: 250 },
+  { place: "9th place", prize: "+$150 cash bonus (total becomes YETI Tundra 65 + $150 cash, $550 value)", kind: "Cash", value: 150 },
+  { place: "10th place", prize: "YETI Roadie 48 wheeled cooler", kind: "Gear", value: 400 },
   { place: "Points drawing", prize: "+$500 cash", kind: "Cash", value: 500 },
 ];
 
@@ -628,7 +632,7 @@ export default function App() {
             label="Combined $25,000 pool"
           />
           <p className="body-text">
-            With both tiers unlocked, 2nd place wins a Cabo trip for two of their own, 1st place cash rises to $4,500, and 3rd and 4th rise to $2,250 and $1,250. If Tier 1 is reached but Tier 2 is not, only the $15,000 Tier 1 prizes are awarded. If neither is reached, no prizes are awarded.
+            With both tiers unlocked, 1st place becomes $4,000 cash plus the Cabo trip ($8,500 value), 2nd place wins a Cabo trip for two of their own ($6,500 value), 3rd and 4th cash rise to $2,250 and $1,500, places 5 through 9 add cash bonuses on top of their Tier 1 gear, and 10th place wins a YETI Roadie 48 wheeled cooler. If Tier 1 is reached but Tier 2 is not, only the $15,000 Tier 1 prizes are awarded. If neither is reached, no prizes are awarded.
           </p>
         </div>
       </section>
