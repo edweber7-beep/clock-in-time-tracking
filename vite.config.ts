@@ -7,14 +7,14 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 4173,
     headers: {
-      "Content-Security-Policy": "frame-ancestors *",
+      "Content-Security-Policy": "frame-ancestors 'self'",
     },
   },
   preview: {
     host: "127.0.0.1",
     port: 4173,
     headers: {
-      "Content-Security-Policy": "frame-ancestors *",
+      "Content-Security-Policy": "frame-ancestors 'self'",
     },
   },
 });
