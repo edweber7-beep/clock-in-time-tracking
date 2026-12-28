@@ -1,10 +1,10 @@
 {
   "status": "Live — Started Dec 22, 2026",
-  "lastUpdated": "Dec 27, 2026, 8:15 AM PT",
-  "note": "Daily HQ sync. Contest closeout sales since Dec 22, 2026: $37,130.62. Tier 1 is 14.9% of $250,000; Tier 2 is 7.4% of $500,000.",
-  "tier1Sales": 37130.62,
+  "lastUpdated": "Dec 28, 2026, 8:25 AM PT",
+  "note": "Daily HQ sync. Contest closeout sales since Dec 22, 2026: $38,994.63. Tier 1 is 15.6% of $250,000; Tier 2 is 7.8% of $500,000.",
+  "tier1Sales": 38994.63,
   "tier1Target": 250000,
-  "tier2Sales": 37130.62,
+  "tier2Sales": 38994.63,
   "tier2Target": 500000,
   "rows": [
     {
@@ -39,27 +39,27 @@
       "rank": 3,
       "salesperson": "SALES - SPLIT LOGAN/JUSTIN",
       "store": "ZCO - LITTLETON",
-      "closeoutSales": 1920.93,
+      "closeoutSales": 2119.93,
       "cl6Pts": 3600,
       "cl4Pts": 0,
       "cl3Pts": 0,
       "cl2Pts": 0,
-      "cl1Pts": 1320.93,
-      "totalPoints": 4920.93,
-      "raffleTickets": 4,
+      "cl1Pts": 1519.93,
+      "totalPoints": 5119.93,
+      "raffleTickets": 5,
       "prizeSlot": "3rd place"
     },
     {
       "rank": 4,
       "salesperson": "SALES - ANGEL C",
       "store": "ZFCT - SILVERDALE",
-      "closeoutSales": 2188.92,
+      "closeoutSales": 2387.92,
       "cl6Pts": 1439.7,
       "cl4Pts": 0,
       "cl3Pts": 0,
       "cl2Pts": 0,
-      "cl1Pts": 1948.97,
-      "totalPoints": 3388.67,
+      "cl1Pts": 2147.97,
+      "totalPoints": 3587.67,
       "raffleTickets": 3,
       "prizeSlot": "4th place"
     },
@@ -81,13 +81,13 @@
       "rank": 6,
       "salesperson": "SALES - GREGORY F",
       "store": "ZFCT - BELLEVUE",
-      "closeoutSales": 1721.19,
+      "closeoutSales": 1796.17,
       "cl6Pts": 1439.7,
       "cl4Pts": 0,
       "cl3Pts": 200.91,
       "cl2Pts": 0,
-      "cl1Pts": 1414.27,
-      "totalPoints": 3054.88,
+      "cl1Pts": 1489.25,
+      "totalPoints": 3129.86,
       "raffleTickets": 3,
       "prizeSlot": "6th place"
     },
@@ -149,20 +149,6 @@
     },
     {
       "rank": 11,
-      "salesperson": "SALES-SPLIT JONAH/BRAYDEN",
-      "store": "ZFCT - EVERETT",
-      "closeoutSales": 1177.69,
-      "cl6Pts": 1259.7,
-      "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 59.98,
-      "cl1Pts": 937.75,
-      "totalPoints": 2257.43,
-      "raffleTickets": 2,
-      "prizeSlot": "—"
-    },
-    {
-      "rank": 12,
       "salesperson": "SALES - CESAR PEDRAZA",
       "store": "ZCO - NORTH GLEN",
       "closeoutSales": 1668.95,
@@ -176,7 +162,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 13,
+      "rank": 12,
       "salesperson": "SALES - DYLAN D",
       "store": "ZFCT - TACOMA",
       "closeoutSales": 1292.71,
@@ -190,7 +176,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 14,
+      "rank": 13,
       "salesperson": "SALES-AUSTON",
       "store": "ZFCT - SILVERDALE",
       "closeoutSales": 589.93,
@@ -200,6 +186,20 @@
       "cl2Pts": 59.98,
       "cl1Pts": 409.99,
       "totalPoints": 1369.67,
+      "raffleTickets": 1,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 14,
+      "salesperson": "SALES-EDGAR",
+      "store": "TUKWILA",
+      "closeoutSales": 1303.95,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 80,
+      "cl1Pts": 1263.95,
+      "totalPoints": 1343.95,
       "raffleTickets": 1,
       "prizeSlot": "—"
     },
@@ -263,13 +263,13 @@
       "rank": 19,
       "salesperson": "SALES - LOUIS",
       "store": "ZCO - FORT COLLINS",
-      "closeoutSales": 1059.1,
+      "closeoutSales": 1159.09,
       "cl6Pts": 0,
       "cl4Pts": 0,
       "cl3Pts": 0,
       "cl2Pts": 0,
-      "cl1Pts": 1059.1,
-      "totalPoints": 1059.1,
+      "cl1Pts": 1159.09,
+      "totalPoints": 1159.09,
       "raffleTickets": 1,
       "prizeSlot": "—"
     },
@@ -289,15 +289,15 @@
     },
     {
       "rank": 21,
-      "salesperson": "SALES-EDGAR",
-      "store": "TUKWILA",
-      "closeoutSales": 880.99,
+      "salesperson": "SALES-MATTHEW JAMES",
+      "store": "ZFCT - EVERETT",
+      "closeoutSales": 569.95,
       "cl6Pts": 0,
       "cl4Pts": 0,
       "cl3Pts": 0,
-      "cl2Pts": 0,
-      "cl1Pts": 880.99,
-      "totalPoints": 880.99,
+      "cl2Pts": 719.98,
+      "cl1Pts": 209.96,
+      "totalPoints": 929.94,
       "raffleTickets": 0,
       "prizeSlot": "—"
     },
@@ -345,20 +345,34 @@
     },
     {
       "rank": 25,
-      "salesperson": "SALES-MATTHEW JAMES",
-      "store": "ZFCT - EVERETT",
-      "closeoutSales": 419.97,
-      "cl6Pts": 0,
+      "salesperson": "SALES - MARIO P",
+      "store": "ZFCT - OLYMPIA",
+      "closeoutSales": 277.45,
+      "cl6Pts": 419.7,
       "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 719.98,
-      "cl1Pts": 59.98,
-      "totalPoints": 779.96,
+      "cl3Pts": 175.47,
+      "cl2Pts": 0,
+      "cl1Pts": 149.01,
+      "totalPoints": 744.19,
       "raffleTickets": 0,
       "prizeSlot": "—"
     },
     {
       "rank": 26,
+      "salesperson": "SALES - TRAVIS",
+      "store": "KENT",
+      "closeoutSales": 731.02,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 0,
+      "cl1Pts": 731.02,
+      "totalPoints": 731.02,
+      "raffleTickets": 0,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 27,
       "salesperson": "SALES - MATHEW ",
       "store": "PUYALLUP NORTH",
       "closeoutSales": 119.99,
@@ -372,7 +386,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 27,
+      "rank": 28,
       "salesperson": "SALES - VINCENZP L",
       "store": "ZFCT - OLYMPIA",
       "closeoutSales": 712.09,
@@ -386,35 +400,35 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 28,
-      "salesperson": "SALES - TRAVIS",
-      "store": "KENT",
-      "closeoutSales": 666.02,
+      "rank": 29,
+      "salesperson": "SALES-IRVIN SALOME",
+      "store": "ZFCT - BURLINGTON",
+      "closeoutSales": 604.97,
       "cl6Pts": 0,
       "cl4Pts": 0,
       "cl3Pts": 0,
       "cl2Pts": 0,
-      "cl1Pts": 666.02,
-      "totalPoints": 666.02,
-      "raffleTickets": 0,
-      "prizeSlot": "—"
-    },
-    {
-      "rank": 29,
-      "salesperson": "SALES - MARIO P",
-      "store": "ZFCT - OLYMPIA",
-      "closeoutSales": 197.46,
-      "cl6Pts": 419.7,
-      "cl4Pts": 0,
-      "cl3Pts": 175.47,
-      "cl2Pts": 0,
-      "cl1Pts": 69.02,
-      "totalPoints": 664.2,
+      "cl1Pts": 604.97,
+      "totalPoints": 604.97,
       "raffleTickets": 0,
       "prizeSlot": "—"
     },
     {
       "rank": 30,
+      "salesperson": "SALES - ALEXANDER M",
+      "store": "ZFCT - PUYALLUP SO HILL",
+      "closeoutSales": 603.97,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 0,
+      "cl1Pts": 603.97,
+      "totalPoints": 603.97,
+      "raffleTickets": 0,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 31,
       "salesperson": "SALES - KRIS - NAVNIT P ",
       "store": "ZFCT - LYNNWOOD",
       "closeoutSales": 582.98,
@@ -424,20 +438,6 @@
       "cl2Pts": 0,
       "cl1Pts": 582.98,
       "totalPoints": 582.98,
-      "raffleTickets": 0,
-      "prizeSlot": "—"
-    },
-    {
-      "rank": 31,
-      "salesperson": "SALES - ALEXANDER M",
-      "store": "ZFCT - PUYALLUP SO HILL",
-      "closeoutSales": 523.98,
-      "cl6Pts": 0,
-      "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 0,
-      "cl1Pts": 523.98,
-      "totalPoints": 523.98,
       "raffleTickets": 0,
       "prizeSlot": "—"
     },
@@ -471,6 +471,20 @@
     },
     {
       "rank": 34,
+      "salesperson": "SALE - CHRISTOPHER K",
+      "store": "ZFCT - BURLINGTON",
+      "closeoutSales": 473.96,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 0,
+      "cl1Pts": 473.96,
+      "totalPoints": 473.96,
+      "raffleTickets": 0,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 35,
       "salesperson": "SALES - JUSTIN R",
       "store": "ZCO - LITTLETON",
       "closeoutSales": 239.64,
@@ -484,35 +498,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 35,
-      "salesperson": "SALE - CHRISTOPHER K",
-      "store": "ZFCT - BURLINGTON",
-      "closeoutSales": 444.97,
-      "cl6Pts": 0,
-      "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 0,
-      "cl1Pts": 444.97,
-      "totalPoints": 444.97,
-      "raffleTickets": 0,
-      "prizeSlot": "—"
-    },
-    {
       "rank": 36,
-      "salesperson": "SALES - ZACK",
-      "store": "ZFCT - PUYALLUP SO HILL",
-      "closeoutSales": 429.74,
-      "cl6Pts": 0,
-      "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 0,
-      "cl1Pts": 429.74,
-      "totalPoints": 429.74,
-      "raffleTickets": 0,
-      "prizeSlot": "—"
-    },
-    {
-      "rank": 37,
       "salesperson": "SALES - MIKE KING",
       "store": "BURIEN",
       "closeoutSales": 419.98,
@@ -526,7 +512,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 38,
+      "rank": 37,
       "salesperson": "SALES - RAY H",
       "store": "ZCO - FORT COLLINS",
       "closeoutSales": 399.99,
@@ -536,6 +522,20 @@
       "cl2Pts": 0,
       "cl1Pts": 399.99,
       "totalPoints": 399.99,
+      "raffleTickets": 0,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 38,
+      "salesperson": "SALES - AMANDA N",
+      "store": "ZCO - NORTH GLEN",
+      "closeoutSales": 399.98,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 0,
+      "cl1Pts": 399.98,
+      "totalPoints": 399.98,
       "raffleTickets": 0,
       "prizeSlot": "—"
     },
@@ -569,6 +569,20 @@
     },
     {
       "rank": 41,
+      "salesperson": "SALES - BRUCE T",
+      "store": "ZFCT - PUYALLUP SO HILL",
+      "closeoutSales": 344.96,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 0,
+      "cl1Pts": 344.96,
+      "totalPoints": 344.96,
+      "raffleTickets": 0,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 42,
       "salesperson": "SALES-KEVIN PAGE",
       "store": "ZFCT - LYNNWOOD",
       "closeoutSales": 302.72,
@@ -578,20 +592,6 @@
       "cl2Pts": 0,
       "cl1Pts": 302.72,
       "totalPoints": 302.72,
-      "raffleTickets": 0,
-      "prizeSlot": "—"
-    },
-    {
-      "rank": 42,
-      "salesperson": "SALES - BRUCE T",
-      "store": "ZFCT - PUYALLUP SO HILL",
-      "closeoutSales": 289.98,
-      "cl6Pts": 0,
-      "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 0,
-      "cl1Pts": 289.98,
-      "totalPoints": 289.98,
       "raffleTickets": 0,
       "prizeSlot": "—"
     },
@@ -611,6 +611,34 @@
     },
     {
       "rank": 44,
+      "salesperson": "SALES - PATRICK P",
+      "store": "ZCO - NORTH GLEN",
+      "closeoutSales": 273.06,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 0,
+      "cl1Pts": 273.06,
+      "totalPoints": 273.06,
+      "raffleTickets": 0,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 45,
+      "salesperson": "SALES - ZACK",
+      "store": "ZFCT - PUYALLUP SO HILL",
+      "closeoutSales": 220.74,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 0,
+      "cl1Pts": 220.74,
+      "totalPoints": 220.74,
+      "raffleTickets": 0,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 46,
       "salesperson": "SALES - DAVID MCMANUS",
       "store": "ZCO - PARK MEADOWS",
       "closeoutSales": 199.97,
@@ -624,7 +652,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 45,
+      "rank": 47,
       "salesperson": "SALES SPLIT - STUART/ GREG",
       "store": "ZFCT - BELLEVUE",
       "closeoutSales": 94.47,
@@ -638,7 +666,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 46,
+      "rank": 48,
       "salesperson": "SALES - BRYON",
       "store": "ZFCT - TACOMA",
       "closeoutSales": 29.95,
@@ -652,7 +680,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 47,
+      "rank": 49,
       "salesperson": "SALES - NICK C",
       "store": "TACOMA",
       "closeoutSales": 164.99,
@@ -666,7 +694,21 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 48,
+      "rank": 50,
+      "salesperson": "SALES - ROSALIO P",
+      "store": "ZCO - GREELEY",
+      "closeoutSales": 84.97,
+      "cl6Pts": 0,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 59.98,
+      "cl1Pts": 54.98,
+      "totalPoints": 114.96,
+      "raffleTickets": 0,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 51,
       "salesperson": "SALES - JAMES WEIBL",
       "store": "ZFCT - OLYMPIA",
       "closeoutSales": 113.98,
@@ -680,7 +722,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 49,
+      "rank": 52,
       "salesperson": "SALES - TREVOR S",
       "store": "ZCO - AURORA",
       "closeoutSales": 99.98,
@@ -694,7 +736,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 50,
+      "rank": 53,
       "salesperson": "SALES - SPLIT DAVID/MIKE",
       "store": "ZCO - PARK MEADOWS",
       "closeoutSales": 90,
@@ -708,21 +750,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 51,
-      "salesperson": "SALES - AMANDA N",
-      "store": "ZCO - NORTH GLEN",
-      "closeoutSales": 79.99,
-      "cl6Pts": 0,
-      "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 0,
-      "cl1Pts": 79.99,
-      "totalPoints": 79.99,
-      "raffleTickets": 0,
-      "prizeSlot": "—"
-    },
-    {
-      "rank": 51,
+      "rank": 54,
       "salesperson": "SALES - CHAYCE B",
       "store": "ZFCT - OLYMPIA",
       "closeoutSales": 79.99,
@@ -736,7 +764,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 51,
+      "rank": 54,
       "salesperson": "SALES - SPLIT SHAHID/TREVOR",
       "store": "ZCO - AURORA",
       "closeoutSales": 79.99,
@@ -750,7 +778,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 51,
+      "rank": 54,
       "salesperson": "SALES-SPLIT ZACH/ALEX",
       "store": "ZFCT - PUYALLUP SO HILL",
       "closeoutSales": 79.99,
@@ -764,7 +792,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 55,
+      "rank": 57,
       "salesperson": "SALES- TIMOTHY C",
       "store": "ZFCT - OLYMPIA",
       "closeoutSales": 69.99,
@@ -778,7 +806,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 56,
+      "rank": 58,
       "salesperson": "SALES-AARON JOHNSON",
       "store": "ZFCT - NORTH SEATTLE",
       "closeoutSales": 59.99,
@@ -792,21 +820,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 57,
-      "salesperson": "SALES - ROSALIO P",
-      "store": "ZCO - GREELEY",
-      "closeoutSales": 54.98,
-      "cl6Pts": 0,
-      "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 0,
-      "cl1Pts": 54.98,
-      "totalPoints": 54.98,
-      "raffleTickets": 0,
-      "prizeSlot": "—"
-    },
-    {
-      "rank": 58,
+      "rank": 59,
       "salesperson": "SALES - IAN C",
       "store": "ZFCT - OLYMPIA",
       "closeoutSales": 52,
@@ -820,7 +834,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 59,
+      "rank": 60,
       "salesperson": "INSTALL - NATHAN J",
       "store": "ZFCT - BELLEVUE",
       "closeoutSales": 49.99,
@@ -834,7 +848,7 @@
       "prizeSlot": "—"
     },
     {
-      "rank": 59,
+      "rank": 60,
       "salesperson": "SALES - Khalil",
       "store": "TACOMA",
       "closeoutSales": 49.99,
@@ -844,20 +858,6 @@
       "cl2Pts": 0,
       "cl1Pts": 49.99,
       "totalPoints": 49.99,
-      "raffleTickets": 0,
-      "prizeSlot": "—"
-    },
-    {
-      "rank": 61,
-      "salesperson": "SALES - PATRICK P",
-      "store": "ZCO - NORTH GLEN",
-      "closeoutSales": 44.87,
-      "cl6Pts": 0,
-      "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 0,
-      "cl1Pts": 44.87,
-      "totalPoints": 44.87,
       "raffleTickets": 0,
       "prizeSlot": "—"
     },
@@ -919,20 +919,6 @@
     },
     {
       "rank": 66,
-      "salesperson": "SALES-IRVIN SALOME",
-      "store": "ZFCT - BURLINGTON",
-      "closeoutSales": 24.99,
-      "cl6Pts": 0,
-      "cl4Pts": 0,
-      "cl3Pts": 0,
-      "cl2Pts": 0,
-      "cl1Pts": 24.99,
-      "totalPoints": 24.99,
-      "raffleTickets": 0,
-      "prizeSlot": "—"
-    },
-    {
-      "rank": 67,
       "salesperson": "SALES - MICHAEL MATHEWS",
       "store": "ZCO - PARK MEADOWS",
       "closeoutSales": -698.03,
@@ -942,6 +928,20 @@
       "cl2Pts": 0,
       "cl1Pts": -698.03,
       "totalPoints": -698.03,
+      "raffleTickets": 0,
+      "prizeSlot": "—"
+    },
+    {
+      "rank": 67,
+      "salesperson": "SALES-SPLIT JONAH/BRAYDEN",
+      "store": "ZFCT - EVERETT",
+      "closeoutSales": 637.69,
+      "cl6Pts": -1980.3,
+      "cl4Pts": 0,
+      "cl3Pts": 0,
+      "cl2Pts": 59.98,
+      "cl1Pts": 937.75,
+      "totalPoints": -982.57,
       "raffleTickets": 0,
       "prizeSlot": "—"
     }
